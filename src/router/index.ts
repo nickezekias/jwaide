@@ -14,6 +14,11 @@ const router = createRouter({
           component: () => import('@/app/features/home/presentation/IndexView.vue'),
         },
         {
+          path: 'preaching/contacts',
+          name: 'preaching.contacts',
+          component: () => import('@/app/features/preaching/contacts/presentation/IndexView.vue'),
+        },
+        {
           path: 'preaching/visits/activities',
           name: 'preaching.visits.activities',
           component: () =>
