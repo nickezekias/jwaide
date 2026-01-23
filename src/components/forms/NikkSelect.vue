@@ -1,78 +1,78 @@
 <script setup lang="ts">
-import PrimeFloatLabel from 'primevue/floatlabel'
-import PrimeSelect from 'primevue/select'
+import { useAttrs, useId } from 'vue'
+import type { SelectProps, SelectSlots } from 'primevue/select'
 
-const model = defineModel()
-const props = defineProps<{
-  disabled?: boolean
+import PrimeSelect from 'primevue/select'
+import PrimeFloatLabel from 'primevue/floatlabel'
+import PrimeMessage from 'primevue/message'
+
+interface NikkSelectProps extends /* @vue-ignore */ SelectProps {
+  id?: string
+  label?: string
+  tLabel?: string
+  isError?: boolean
   errorHelpLabel?: string
   hint?: string
-  id: string
-  isError?: boolean
-  label?: string
-  literalLabel?: string
-  loading?: boolean
-  name?: string
-  optionLabel?: string
-  optionValue?: string
-  options: Array<unknown>
-  placeholder?: string | undefined
-  readonly?: boolean
-}>()
+}
+
+const props = withDefaults(defineProps<NikkSelectProps>(), {
+  isError: false,
+})
+
+const selectId = props.id || useId()
+const errorId = `${selectId}-error`
+const attrs = useAttrs()
+
+defineSlots<SelectSlots>()
 </script>
 
 <template>
-  <div>
+  <div class="nikk-select-container flex flex-col gap-1 w-full">
     <PrimeFloatLabel variant="on">
       <PrimeSelect
-        v-model="model"
+        v-bind="attrs"
+        :id="selectId"
+        :invalid="isError"
+        :aria-describedby="isError ? errorId : undefined"
         class="w-full"
-        :disabled="props.disabled"
-        :hint="props.hint"
-        :invalid="props.isError"
-        :loading="props.loading"
-        :name="props.name"
-        :optionLabel="props.optionLabel"
-        :optionValue="props.optionValue"
-        :options="props.options"
-        :placeholder="props.placeholder ? $t(`${props.placeholder}`) : ''"
-        :readonly="props.readonly"
       >
-        <template #value="slotProps">
-          <slot
-            v-if="
-              (Array.isArray(slotProps.value) && slotProps.value.length > 0) ||
-              (!Array.isArray(slotProps.value) && slotProps.value)
-            "
-            name="value"
-            :slotProps="slotProps"
-          >
-            {{ slotProps.value }}
-          </slot>
-          <span v-else>
-            {{ slotProps.placeholder }}
-          </span>
-        </template>
-
-        <template #option="slotProps">
-          <slot name="option" :slotProps="slotProps">
-            {{ slotProps.option.label ? slotProps.option.label : slotProps.option }}
-          </slot>
+        <template v-for="(_, name) in $slots as any" :key="name" #[name]="slotProps">
+          <slot :name="name as keyof SelectSlots" v-bind="slotProps || {}" />
         </template>
       </PrimeSelect>
-      <!-- <label v-if="!props.literalLabel" :for="props.id">{{ $t(`${props.label}`) }}</label> -->
-      <!-- <label v-else :for="props.id">{{ props.literalLabel }}</label> -->
+
+      <label :for="selectId">
+        {{ tLabel ? $t(tLabel) : label || '' }}
+      </label>
     </PrimeFloatLabel>
-    <PrimeMessage v-if="props.isError" severity="error" size="small" variant="simple">
-      {{ $t(`${props.errorHelpLabel}`) }}
-    </PrimeMessage>
-    <PrimeMessage
-      v-else-if="!props.isError && props.hint"
-      size="small"
-      severity="secondary"
-      variant="simple"
-    >
-      {{ $t(`${props.hint}`) }}
-    </PrimeMessage>
+
+    <div v-if="isError || hint" class="message-wrapper">
+      <transition name="p-message-toggle">
+        <PrimeMessage
+          v-if="isError && errorHelpLabel"
+          :id="errorId"
+          severity="error"
+          variant="simple"
+          size="small"
+        >
+          {{ errorHelpLabel }}
+        </PrimeMessage>
+        <PrimeMessage v-else-if="hint" severity="secondary" variant="simple" size="small">
+          {{ hint }}
+        </PrimeMessage>
+      </transition>
+    </div>
   </div>
 </template>
+
+<style scoped>
+:deep(.p-message-content) {
+  padding: 0;
+}
+:deep(.p-message-text) {
+  font-size: 0.85rem;
+}
+.nikk-select-container :deep(.p-select) {
+  width: 100%;
+}
+</style>
