@@ -7,6 +7,18 @@ const router = createRouter({
     {
       path: '/',
       component: AppLayout,
+      children: [
+        {
+          path: '',
+          name: 'home',
+          component: () => import('@/app/features/home/presentation/IndexView.vue'),
+        },
+        {
+          path: 'preaching/visits',
+          name: 'preaching.visits',
+          component: () => import('@/app/features/preaching/visits/presentation/IndexView.vue'),
+        },
+      ],
     },
   ],
 })
