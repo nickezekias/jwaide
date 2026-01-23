@@ -328,19 +328,6 @@ onUnmounted(() => {
     <h1 class="font-bold text-xl">Preaching</h1>
 
     <div class="py-4 grid grid-cols-1 gap-4">
-      <!-- <div v-for="i in 4" :key="i" class="border border-1 px-4 py-2 rounded-md">
-        <div class="flex items-center gap-4">
-          <i class="pi pi-address-book"></i>
-          <div class="flex-1">
-            <h2 class="font-semibold text-lg">Visit {{ i }}</h2>
-            <p class="text-sm text-gray-600">Date: 00:00</p>
-          </div>
-          <div class="flex items-center space-x-2">
-            <PrimeButton icon="pi pi-pencil" class="p-button-sm" />
-            <PrimeButton icon="pi pi-trash" class="p-button-sm p-button-danger" />
-          </div>
-        </div>
-      </div> -->
       <div v-if="loading">Loading visits...</div>
       <div v-else-if="error">Error: {{ error.message }}</div>
       <div class="py-4 grid grid-cols-1 md:grid-cols-3 gap-4" v-else-if="visits.length">
