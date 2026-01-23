@@ -12,6 +12,7 @@ import PrimeVue from 'primevue/config'
 import primevueConfig from './lib/primevue'
 
 import Button from 'primevue/button'
+import InputText from 'primevue/inputtext'
 
 const app = createApp(App)
 
@@ -23,5 +24,6 @@ app.use(i18n)
 app.use(PrimeVue, primevueConfig)
 
 app.component('PrimeButton', Button)
+app.component('PrimeInputText', InputText)
 
 app.mount('#app')
