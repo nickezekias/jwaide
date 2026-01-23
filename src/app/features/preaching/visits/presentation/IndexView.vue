@@ -13,6 +13,8 @@ import {
 import { db } from '@/core/firebase/config'
 
 import PrimeTag from 'primevue/tag'
+import NikkDatePicker from '@/components/forms/NikkDatePicker.vue'
+import NikkTextArea from '@/components/forms/NikkTextArea.vue'
 
 // Interface for a single visit within the visits object (formerly Activity)
 interface Visit {
@@ -49,6 +51,7 @@ const selectedContactToEdit = ref<Contact | null>(null)
 const newVisitTimestamp = ref<Date | null>(null)
 const editingVisitId = ref<string | null>(null)
 const isSaving = ref(false)
+const newVisitNotes = ref('')
 
 const dialogHeader = computed(() => {
   return selectedContactToEdit.value
@@ -185,6 +188,7 @@ const fetchContacts = async () => {
 const openEditDialog = (contact: Contact) => {
   selectedContactToEdit.value = contact
   const latestVisit = getLatestVisit(contact.visits)
+  newVisitNotes.value = latestVisit?.notes || ''
   if (latestVisit) {
     newVisitTimestamp.value = new Date(latestVisit.timestamp.toMillis())
     editingVisitId.value = latestVisit.id
@@ -203,7 +207,7 @@ const cancelEdit = () => {
   editingVisitId.value = null
 }
 
-const saveVisitTime = async () => {
+const saveVisit = async () => {
   console.log(newVisitTimestamp.value, editingVisitId.value)
   if (!selectedContactToEdit.value || !newVisitTimestamp.value || !editingVisitId.value) {
     console.error('No contact, new timestamp, or visit ID selected for saving.')
@@ -213,23 +217,36 @@ const saveVisitTime = async () => {
   isSaving.value = true
   try {
     const contactRef = doc(db, 'contacts', selectedContactToEdit.value.id)
-    const updatePath = `visits.${editingVisitId.value}.timestamp`
+    const updatePathTimestamp = `visits.${editingVisitId.value}.timestamp`
+    const updatePathNotes = `visits.${editingVisitId.value}.notes`
 
-    await updateDoc(contactRef, {
-      [updatePath]: Timestamp.fromDate(newVisitTimestamp.value),
-    })
+    const updateData: { [key: string]: any } = {
+      [updatePathTimestamp]: Timestamp.fromDate(newVisitTimestamp.value),
+    }
+
+    // Only update notes if it's not null or undefined
+    if (newVisitNotes.value !== null && newVisitNotes.value !== undefined) {
+      updateData[updatePathNotes] = newVisitNotes.value
+    } else {
+      // If notes are explicitly cleared, set to null in Firestore or delete the field
+      // Setting to null is generally safer if the field always exists but might be empty
+      updateData[updatePathNotes] = null
+    }
+
+    await updateDoc(contactRef, updateData)
 
     console.log(
-      `Contact ${selectedContactToEdit.value.id}, visit ${editingVisitId.value} updated successfully!`,
+      `Visit ${editingVisitId.value} for Contact ${selectedContactToEdit.value.id} updated successfully!`,
     )
 
+    // Re-fetch all contacts to update UI and sorting
     await fetchContacts()
 
     cancelEdit()
   } catch (err: any) {
     error.value =
       err instanceof Error ? err : new Error(err.message || 'An unknown error occurred during save')
-    console.error('Error updating visit timestamp:', err)
+    console.error('Error updating visit:', err)
   } finally {
     isSaving.value = false
   }
@@ -350,17 +367,30 @@ onUnmounted(() => {
       :style="{ width: '25rem' }"
     >
       <div class="field mb-4">
-        <label for="newTimestamp" class="block text-sm font-medium text-gray-700 mb-1"
+        <!-- <label for="newTimestamp" class="block text-sm font-medium text-gray-700 mb-1"
           >New Date/Time:</label
-        >
-        <PrimeDatePicker
+        > -->
+        <NikkDatePicker
           id="newTimestamp"
+          :isError="false"
+          errorHelpLabel=""
+          selectionMode="single"
+          label="New Visit Time"
           v-model="newVisitTimestamp"
           showTime
           hourFormat="24"
           :manualInput="false"
           dateFormat="dd/mm/yy"
-          class="w-full"
+          class="w-full mt-4"
+        />
+
+        <NikkTextArea
+          class="mt-4"
+          id="visitNotes"
+          errorHelpLabel=""
+          label="Visit Notes"
+          :isError="false"
+          v-model="newVisitNotes"
         />
       </div>
 
@@ -375,7 +405,7 @@ onUnmounted(() => {
           label="Save"
           icon="pi pi-check"
           class="p-button-primary"
-          @click="saveVisitTime"
+          @click="saveVisit"
           :loading="isSaving"
         />
       </template>
