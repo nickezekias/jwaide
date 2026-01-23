@@ -1,3 +1,4 @@
+<!-- eslint-disable @typescript-eslint/no-explicit-any -->
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed } from 'vue'
 import {
@@ -8,6 +9,7 @@ import {
   Timestamp,
 } from 'firebase/firestore'
 import { db } from '@/core/firebase/config'
+import NikkSelect from '@/components/forms/NikkSelect.vue'
 
 // --- Interfaces ---
 interface Visit {
@@ -28,7 +30,7 @@ interface Contact {
   notes: string
   visits: Visits
   quarter: string // New attribute for grouping
-  someOtherContactProperty?: string
+  latestVisitComputed?: Visit | null
 }
 
 // --- Reactive State ---
@@ -39,9 +41,29 @@ const currentTime = ref(new Date()) // Reactive reference for the current time
 
 let intervalId: number | undefined
 
+const groupingKey = ref<string>('quarter')
+const sortingKey = ref<string>('name')
+const sortingOrder = ref<number>(1) // 1 for ascending, -1 for descending
+
 // --- Dialog State for Contact Visits ---
 const displayVisitsDialog = ref(false)
 const selectedContact = ref<Contact | null>(null) // Contact for the detailed visits dialog
+
+// --- Computed Properties for UI Controls ---
+const groupingOptions = ref([
+  { label: 'Quarter', value: 'quarter' },
+  { label: 'Is Study', value: 'isStudy' },
+  { label: 'Latest Visit Time Group', value: 'latestVisitGroup' },
+])
+
+const sortingOptions = ref([
+  { label: 'Name', value: 'name' },
+  { label: 'ID', value: 'id' },
+  { label: 'Quarter', value: 'quarter' },
+  { label: 'Is Study', value: 'isStudy' },
+  { label: 'Address', value: 'address' }, // Added address to sorting options
+  { label: 'Latest Visit Timestamp', value: 'latestVisitTimestamp' },
+])
 
 const visitsDialogHeader = computed(() => {
   return selectedContact.value
@@ -50,29 +72,97 @@ const visitsDialogHeader = computed(() => {
 })
 
 // --- Computed property for grouped and sorted contacts ---
-const groupedAndSortedContacts = computed<Record<string, Contact[]>>(() => {
-  const grouped: Record<string, Contact[]> = {}
+const groupedAndSortedContactList = computed<Array<{ groupName: string; contacts: Contact[] }>>(
+  () => {
+    if (contacts.value.length === 0) return []
 
-  contacts.value.forEach((contact) => {
-    const quarter = contact.quarter || 'Unassigned Quarter' // Default for contacts without a quarter
-    if (!grouped[quarter]) {
-      grouped[quarter] = []
-    }
-    grouped[quarter].push(contact)
-  })
+    const groupedObj: Record<string, Contact[]> = {}
 
-  // Sort contacts within each group by name
-  for (const quarter in grouped) {
-    //@ts-expect-error undefined possibly
-    grouped[quarter].sort((a, b) => {
-      const nameA = a.name || a.id
-      const nameB = b.name || b.id
-      return nameA.localeCompare(nameB)
+    contacts.value.forEach((contact) => {
+      let groupName: string
+
+      if (groupingKey.value === 'quarter') {
+        groupName = contact.quarter ?? 'Unassigned Quarter'
+      } else if (groupingKey.value === 'isStudy') {
+        groupName = contact.isStudy ? 'Study Contacts' : 'Non-Study Contacts'
+      } else if (groupingKey.value === 'latestVisitGroup') {
+        if (contact.latestVisitComputed) {
+          groupName = getLatestVisitTimeGroup(
+            contact.latestVisitComputed.timestamp,
+            currentTime.value,
+          )
+        } else {
+          groupName = 'No Visits'
+        }
+      } else {
+        groupName = 'Ungrouped' // Fallback
+      }
+
+      if (!groupedObj[groupName]) {
+        groupedObj[groupName] = []
+      }
+      //@ts-expect-error possibly undefined
+      groupedObj[groupName].push(contact)
     })
-  }
 
-  return grouped
-})
+    for (const groupName in groupedObj) {
+      if (Object.prototype.hasOwnProperty.call(groupedObj, groupName)) {
+        //@ts-expect-error possibly undefined
+
+        groupedObj[groupName].sort((a, b) => {
+          let valA: any
+          let valB: any
+
+          if (sortingKey.value === 'latestVisitTimestamp') {
+            valA = a.latestVisitComputed?.timestamp?.toMillis() ?? 0
+            valB = b.latestVisitComputed?.timestamp?.toMillis() ?? 0
+          } else if (sortingKey.value === 'isStudy') {
+            valA = a.isStudy ?? false
+            valB = b.isStudy ?? false
+          } else if (sortingKey.value === 'quarter') {
+            valA = a.quarter ?? ''
+            valB = b.quarter ?? ''
+          } else if (sortingKey.value === 'address') {
+            // Handle address sorting
+            valA = a.address ?? ''
+            valB = b.address ?? ''
+          } else {
+            valA = (a as any)[sortingKey.value] ?? ''
+            valB = (b as any)[sortingKey.value] ?? ''
+          }
+
+          if (typeof valA === 'string' && typeof valB === 'string') {
+            return valA.localeCompare(valB) * sortingOrder.value
+          } else {
+            if (valA < valB) return -1 * sortingOrder.value
+            if (valA > valB) return 1 * sortingOrder.value
+            return 0
+          }
+        })
+      }
+    }
+
+    //@ts-expect-error data compatibility issues
+    const finalGroupedArray: Array<{ groupName: string; contacts: Contact[] }> = Object.keys(
+      groupedObj,
+    ).map((groupName) => ({ groupName, contacts: groupedObj[groupName] }))
+
+    if (groupingKey.value === 'latestVisitGroup') {
+      const groupOrder = ['Today', 'Yesterday', 'Last 7 Days', 'Last 30 Days', 'Older', 'No Visits']
+      finalGroupedArray.sort((a, b) => {
+        const indexA = groupOrder.indexOf(a.groupName)
+        const indexB = groupOrder.indexOf(b.groupName)
+        if (indexA === -1) return 1
+        if (indexB === -1) return -1
+        return indexA - indexB
+      })
+    } else {
+      finalGroupedArray.sort((a, b) => a.groupName.localeCompare(b.groupName))
+    }
+
+    return finalGroupedArray
+  },
+)
 
 // Computed property to sort the selected contact's visits for the dialog
 const sortedContactVisits = computed(() => {
@@ -84,6 +174,43 @@ const sortedContactVisits = computed(() => {
     .map(([, visit]) => visit) // Extract the Visit object directly
     .sort((a, b) => b.timestamp.toMillis() - a.timestamp.toMillis()) // Descending (newest first)
 })
+
+// --- Methods ---
+const toggleSortingOrder = () => {
+  sortingOrder.value *= -1 // Flip between 1 and -1
+}
+
+// Utility to get broad time groups for grouping
+const getLatestVisitTimeGroup = (
+  firestoreTimestamp: Timestamp | undefined | null,
+  now: Date,
+): string => {
+  if (!firestoreTimestamp) {
+    return 'No Visits'
+  }
+  const timestampDate = new Date(firestoreTimestamp.toMillis())
+  const diffMillis = now.getTime() - timestampDate.getTime()
+  const absDiffMillis = Math.abs(diffMillis)
+  const days = Math.round(absDiffMillis / (1000 * 60 * 60 * 24))
+
+  if (isSameCalendarDay(now, timestampDate)) {
+    return 'Today'
+  }
+
+  const yesterday = new Date(now)
+  yesterday.setDate(now.getDate() - 1)
+  if (isSameCalendarDay(yesterday, timestampDate)) {
+    return 'Yesterday'
+  }
+
+  if (days < 7) {
+    return 'Last 7 Days'
+  }
+  if (days < 30) {
+    return 'Last 30 Days'
+  }
+  return 'Older'
+}
 
 // --- Utility Functions ---
 const isSameCalendarDay = (d1: Date, d2: Date): boolean => {
@@ -188,11 +315,17 @@ const fetchContacts = async () => {
         }
       }
 
-      return {
+      const contact: Contact = {
         id: doc.id,
+        name: data.name ?? undefined,
+        quarter: data.quarter ?? undefined,
+        isStudy: data.isStudy ?? undefined,
+        address: data.address ?? undefined, // Assign address field
         visits: processedVisits,
         ...data,
       } as Contact
+      contact.latestVisitComputed = getLatestVisit(contact.visits)
+      return contact
     })
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (err: any) {
@@ -227,8 +360,47 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="p-4">
-    <h2 class="text-2xl font-bold mb-6">Your Contacts</h2>
+  <div class="p-4 md:p-12">
+    <PrimeToolbar class="mb-6 surface-0 border-none p-0 bg-transparent">
+      <template #start>
+        <h2 class="text-lg md:text-2xl font-bold">Your Contacts</h2>
+      </template>
+
+      <template #end>
+        <div class="flex gap-3 items-center">
+          <NikkSelect
+            v-model="groupingKey"
+            id="groupingSelect"
+            :options="groupingOptions"
+            tLabel="labels.groupBy"
+            optionLabel="label"
+            optionValue="value"
+            size="small"
+          >
+          </NikkSelect>
+
+          <NikkSelect
+            v-model="sortingKey"
+            id="sortingSelect"
+            :options="sortingOptions"
+            tLabel="labels.sortBy"
+            optionLabel="label"
+            optionValue="value"
+            size="small"
+          >
+          </NikkSelect>
+
+          <PrimeButton
+            :icon="sortingOrder === 1 ? 'pi pi-sort-alpha-down' : 'pi pi-sort-alpha-up'"
+            @click="toggleSortingOrder()"
+            aria-label="Toggle Sorting Order"
+            severity="secondary"
+            text
+            rounded
+          />
+        </div>
+      </template>
+    </PrimeToolbar>
 
     <div v-if="loading" class="text-blue-500">Loading contacts...</div>
     <div v-else-if="error" class="text-red-500">Error: {{ error.message }}</div>
@@ -236,15 +408,12 @@ onUnmounted(() => {
 
     <div v-else>
       <!-- Iterate over grouped and sorted quarters -->
-      <div
-        v-for="(quarterContacts, quarter) in groupedAndSortedContacts"
-        :key="quarter"
-        class="mb-8"
-      >
-        <h3 class="text-xl font-bold mb-4 border-b-2 pb-2">{{ quarter }}</h3>
+      <div v-for="group in groupedAndSortedContactList" :key="group.groupName" class="mb-8">
+        <h3 class="text-xl font-bold mb-4 border-b-2 pb-2">{{ group.groupName }}</h3>
+
         <div class="contacts-grid py-4 grid grid-cols-1 md:grid-cols-3 gap-4">
           <div
-            v-for="contact in quarterContacts"
+            v-for="contact in group.contacts"
             :key="contact.id"
             class="contact-card border border-1 px-4 py-2 rounded-md"
             @click="openContactVisitsDialog(contact)"
@@ -286,9 +455,7 @@ onUnmounted(() => {
       v-model:visible="displayVisitsDialog"
       modal
       :header="visitsDialogHeader"
-      :style="{ width: '60vw' }"
-      :breakpoints="{ '960px': '80vw', '641px': '100vw' }"
-      class="p-fluid"
+      :style="{ width: '25rem' }"
     >
       <div v-if="selectedContact" class="dialog-content">
         <h4 class="text-lg font-medium mb-4">All Visits:</h4>
