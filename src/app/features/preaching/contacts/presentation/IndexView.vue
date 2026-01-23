@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
 import {
   collection,
   getDocs,
@@ -11,18 +11,23 @@ import { db } from '@/core/firebase/config'
 
 // --- Interfaces ---
 interface Visit {
+  id: string // Explicit ID for the visit
   timestamp: Timestamp
-  notes?: string // Renamed from 'detail'
+  notes?: string
 }
 
 interface Visits {
-  [visitId: string]: Visit
+  [key: string]: Visit
 }
 
 interface Contact {
   id: string
-  name?: string // Assuming contacts might have a name field
+  address: string
+  isStudy: boolean
+  name: string
+  notes: string
   visits: Visits
+  quarter: string // New attribute for grouping
   someOtherContactProperty?: string
 }
 
@@ -36,7 +41,7 @@ let intervalId: number | undefined
 
 // --- Dialog State for Contact Visits ---
 const displayVisitsDialog = ref(false)
-const selectedContact = ref<Contact | null>(null)
+const selectedContact = ref<Contact | null>(null) // Contact for the detailed visits dialog
 
 const visitsDialogHeader = computed(() => {
   return selectedContact.value
@@ -44,20 +49,29 @@ const visitsDialogHeader = computed(() => {
     : 'Contact Visits'
 })
 
-// Computed property to sort the contacts for display
-const sortedContacts = computed(() => {
-  return [...contacts.value].sort((a, b) => {
-    const latestA = getLatestVisit(a.visits)
-    const latestB = getLatestVisit(b.visits)
+// --- Computed property for grouped and sorted contacts ---
+const groupedAndSortedContacts = computed<Record<string, Contact[]>>(() => {
+  const grouped: Record<string, Contact[]> = {}
 
-    // Place contacts without visits at the end
-    if (!latestA && !latestB) return 0
-    if (!latestA) return 1
-    if (!latestB) return -1
-
-    // Sort by latest visit timestamp, descending (newest first for contacts list)
-    return latestB.visit.timestamp.toMillis() - latestA.visit.timestamp.toMillis()
+  contacts.value.forEach((contact) => {
+    const quarter = contact.quarter || 'Unassigned Quarter' // Default for contacts without a quarter
+    if (!grouped[quarter]) {
+      grouped[quarter] = []
+    }
+    grouped[quarter].push(contact)
   })
+
+  // Sort contacts within each group by name
+  for (const quarter in grouped) {
+    //@ts-expect-error undefined possibly
+    grouped[quarter].sort((a, b) => {
+      const nameA = a.name || a.id
+      const nameB = b.name || b.id
+      return nameA.localeCompare(nameB)
+    })
+  }
+
+  return grouped
 })
 
 // Computed property to sort the selected contact's visits for the dialog
@@ -67,8 +81,8 @@ const sortedContactVisits = computed(() => {
   }
   const visitEntries = Object.entries(selectedContact.value.visits)
   return visitEntries
-    .map(([visitId, visit]) => ({ visitId, visit }))
-    .sort((a, b) => b.visit.timestamp.toMillis() - a.visit.timestamp.toMillis()) // Descending (newest first)
+    .map(([, visit]) => visit) // Extract the Visit object directly
+    .sort((a, b) => b.timestamp.toMillis() - a.timestamp.toMillis()) // Descending (newest first)
 })
 
 // --- Utility Functions ---
@@ -141,18 +155,14 @@ const formatDateTime = (firestoreTimestamp: Timestamp): string => {
   return `${day}/${month}/${year} ${hours}:${minutes}`
 }
 
-const getLatestVisit = (visits: Visits): { visitId: string; visit: Visit } | null => {
+const getLatestVisit = (visits: Visits): Visit | null => {
   const visitEntries = Object.entries(visits)
   if (visitEntries.length === 0) {
     return null
   }
   visitEntries.sort(([, a], [, b]) => b.timestamp.toMillis() - a.timestamp.toMillis())
-  return {
-    //@ts-expect-error undefined
-    visitId: visitEntries[0][0],
-    //@ts-expect-error undefined
-    visit: visitEntries[0][1],
-  }
+  //@ts-expect-error undefined possibly
+  return visitEntries[0][1]
 }
 
 // --- Data Fetching ---
@@ -164,9 +174,23 @@ const fetchContacts = async () => {
     const querySnapshot = await getDocs(contactsCollectionRef)
 
     contacts.value = querySnapshot.docs.map((doc: QueryDocumentSnapshot<DocumentData>) => {
-      const data = doc.data() as Omit<Contact, 'id'>
+      const data = doc.data()
+      const processedVisits: Visits = {}
+      if (data.visits) {
+        for (const visitKey in data.visits) {
+          if (Object.prototype.hasOwnProperty.call(data.visits, visitKey)) {
+            const currentVisit = data.visits[visitKey] as Omit<Visit, 'id'>
+            processedVisits[visitKey] = {
+              id: visitKey,
+              ...currentVisit,
+            }
+          }
+        }
+      }
+
       return {
         id: doc.id,
+        visits: processedVisits,
         ...data,
       } as Contact
     })
@@ -179,33 +203,7 @@ const fetchContacts = async () => {
   }
 }
 
-// --- Interval Management (for relative time updates) ---
-const hasTodayVisitsInAnyContact = computed(() => {
-  const now = currentTime.value
-  return contacts.value.some((contact) => {
-    const latest = getLatestVisit(contact.visits)
-    return latest && isSameCalendarDay(now, new Date(latest.visit.timestamp.toMillis()))
-  })
-})
-
-const intervalDuration = computed(() => {
-  return hasTodayVisitsInAnyContact.value ? 1000 : 1000 * 60 * 60 // 1 second vs 1 hour
-})
-
-watch(
-  intervalDuration,
-  (newDuration) => {
-    if (intervalId) {
-      clearInterval(intervalId)
-    }
-    intervalId = setInterval(() => {
-      currentTime.value = new Date()
-    }, newDuration)
-  },
-  { immediate: true },
-)
-
-// --- Dialog Logic ---
+// --- Dialog Logic for Contact Visits (Detail View) ---
 const openContactVisitsDialog = (contact: Contact) => {
   selectedContact.value = contact
   displayVisitsDialog.value = true
@@ -214,6 +212,11 @@ const openContactVisitsDialog = (contact: Contact) => {
 // --- Lifecycle Hooks ---
 onMounted(async () => {
   await fetchContacts()
+
+  // Set up the interval to update currentTime every second (fixed)
+  intervalId = setInterval(() => {
+    currentTime.value = new Date()
+  }, 1000) // Update every second
 })
 
 onUnmounted(() => {
@@ -224,30 +227,57 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="p-4 md:p-12">
-    <h2 class="text-2xl font-bold mb-6">My Contacts</h2>
+  <div class="p-4">
+    <h2 class="text-2xl font-bold mb-6">Your Contacts</h2>
+
     <div v-if="loading" class="text-blue-500">Loading contacts...</div>
     <div v-else-if="error" class="text-red-500">Error: {{ error.message }}</div>
     <div v-else-if="contacts.length === 0" class="text-gray-500">No contacts found.</div>
 
-    <div v-else class="contacts-grid py-4 grid grid-cols-1 gap-4">
+    <div v-else>
+      <!-- Iterate over grouped and sorted quarters -->
       <div
-        v-for="contact in sortedContacts"
-        :key="contact.id"
-        class="contact-card bg-white p-5 rounded-lg shadow-md hover:shadow-lg transition-shadow duration-200 cursor-pointer"
-        @click="openContactVisitsDialog(contact)"
+        v-for="(quarterContacts, quarter) in groupedAndSortedContacts"
+        :key="quarter"
+        class="mb-8"
       >
-        <h3 class="text-xl font-semibold text-gray-800 mb-2">
-          {{ contact.name || `Contact ${contact.id}` }}
-        </h3>
+        <h3 class="text-xl font-bold mb-4 border-b-2 pb-2">{{ quarter }}</h3>
+        <div class="contacts-grid py-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div
+            v-for="contact in quarterContacts"
+            :key="contact.id"
+            class="contact-card border border-1 px-4 py-2 rounded-md"
+            @click="openContactVisitsDialog(contact)"
+          >
+            <div class="flex items-center gap-4">
+              <i class="pi" :class="contact.isStudy ? 'pi-address-book' : 'pi-clock'"></i>
 
-        <p class="text-xs text-gray-500 mt-2">
-          Latest visit:
-          <span v-if="getLatestVisit(contact.visits)">
-            {{ formatRelativeTime(getLatestVisit(contact.visits)!.visit.timestamp, currentTime) }}
-          </span>
-          <span v-else>Never</span>
-        </p>
+              <div class="flex-1">
+                <h4 class="text-lg font-semibold text-gray-800 mb-1">
+                  {{ contact.quarter }}, {{ contact.address }}, {{ contact.name }}
+                </h4>
+                <p
+                  class="visit-notes bg-emphasis rounded border-surface-200 text-surface-600 p-1 mt-2 text-sm"
+                >
+                  {{ contact.notes || 'N/A' }}
+                </p>
+
+                <p class="text-xs text-gray-500 mt-2">
+                  Latest visit:
+                  <PrimeTag
+                    v-if="getLatestVisit(contact.visits)"
+                    icon="pi pi-clock"
+                    severity="warn"
+                    :value="
+                      formatRelativeTime(getLatestVisit(contact.visits)!.timestamp, currentTime)
+                    "
+                  ></PrimeTag>
+                  <PrimeTag v-else icon="pi pi-clock" severity="danger" value="Never"></PrimeTag>
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -268,16 +298,17 @@ onUnmounted(() => {
         <ul v-else class="space-y-4">
           <li
             v-for="visit in sortedContactVisits"
-            :key="visit.visitId"
+            :key="visit.id"
             class="p-3 border rounded-md bg-gray-50"
           >
+            <p><strong>Visit ID:</strong> {{ visit.id }}</p>
             <p>
-              <strong>Timestamp:</strong> {{ formatDateTime(visit.visit.timestamp) }}
+              <strong>Timestamp:</strong> {{ formatDateTime(visit.timestamp) }}
               <span class="text-sm text-gray-600"
-                >({{ formatRelativeTime(visit.visit.timestamp, currentTime) }})</span
+                >({{ formatRelativeTime(visit.timestamp, currentTime) }})</span
               >
             </p>
-            <p v-if="visit.visit.notes"><strong>Notes:</strong> {{ visit.visit.notes }}</p>
+            <p v-if="visit.notes"><strong>Notes:</strong> {{ visit.notes }}</p>
             <p v-else class="text-gray-500 italic">No notes for this visit.</p>
           </li>
         </ul>
