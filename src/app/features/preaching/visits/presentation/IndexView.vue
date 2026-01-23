@@ -52,7 +52,7 @@ const isSaving = ref(false)
 
 const dialogHeader = computed(() => {
   return selectedContactToEdit.value
-    ? `Edit Visit Time for Contact: ${selectedContactToEdit.value.id}`
+    ? `Edit Visit Time: ${selectedContactToEdit.value.name}`
     : 'Edit Visit Time'
 })
 
@@ -347,13 +347,11 @@ onUnmounted(() => {
       v-model:visible="displayDialog"
       modal
       :header="dialogHeader"
-      :style="{ width: '50vw' }"
-      :breakpoints="{ '960px': '75vw', '641px': '100vw' }"
-      class="p-fluid"
+      :style="{ width: '25rem' }"
     >
       <div class="field mb-4">
         <label for="newTimestamp" class="block text-sm font-medium text-gray-700 mb-1"
-          >New Latest Visit Date/Time:</label
+          >New Date/Time:</label
         >
         <PrimeDatePicker
           id="newTimestamp"
