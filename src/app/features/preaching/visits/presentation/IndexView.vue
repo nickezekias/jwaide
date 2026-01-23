@@ -1,9 +1,11 @@
 <!-- eslint-disable @typescript-eslint/no-explicit-any -->
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
 import {
   collection,
   getDocs,
+  doc,
+  updateDoc,
   QueryDocumentSnapshot,
   type DocumentData,
   Timestamp,
@@ -14,6 +16,7 @@ import PrimeTag from 'primevue/tag'
 
 // Interface for a single activity within the activities object
 interface Activity {
+  id: string
   timestamp: Timestamp
   notes?: string // Example of another activity property
   // Add any other properties that an activity might have
@@ -43,6 +46,19 @@ const error = ref<Error | null>(null)
 const currentTime = ref(new Date()) // Reactive reference for the current time
 
 let intervalId: number | undefined // To store the interval ID for cleanup
+
+// Dialog State
+const displayDialog = ref(false)
+const selectedVisitToEdit = ref<Visit | null>(null)
+const newActivityTimestamp = ref<Date | null>(null)
+const editingActivityId = ref<string | null>(null)
+const isSaving = ref(false)
+
+const dialogHeader = computed(() => {
+  return selectedVisitToEdit.value
+    ? `Edit Activity Time for Visit: ${selectedVisitToEdit.value.id}`
+    : 'Edit Activity Time'
+})
 
 /**
  * Helper to check if two Date objects are on the same calendar day (ignoring time).
@@ -165,6 +181,99 @@ const getLatestActivity = (activities: Activities): Activity | null => {
   return activityEntries[0][1]
 }
 
+// Function to fetch visits (can be reused)
+const fetchVisits = async () => {
+  loading.value = true
+  error.value = null
+  try {
+    const visitsCollectionRef = collection(db, 'visits')
+    const querySnapshot = await getDocs(visitsCollectionRef)
+
+    const fetchedVisits = querySnapshot.docs.map((doc: QueryDocumentSnapshot<DocumentData>) => {
+      const data = doc.data() as Omit<Visit, 'id'>
+      return {
+        id: doc.id,
+        ...data,
+      } as Visit
+    })
+
+    // Sort visits by their latest activity's timestamp (ascending - oldest first)
+    fetchedVisits.sort((a, b) => {
+      const latestA = getLatestActivity(a.activities)
+      const latestB = getLatestActivity(b.activities)
+
+      // Place visits without activities at the end
+      if (!latestA && !latestB) return 0
+      if (!latestA) return 1
+      if (!latestB) return -1
+
+      // Compare timestamps of the latest activities in ascending order
+      return latestA.timestamp.toMillis() - latestB.timestamp.toMillis()
+    })
+
+    visits.value = fetchedVisits
+  } catch (err: any) {
+    error.value = err instanceof Error ? err : new Error(err.message || 'An unknown error occurred')
+    console.error('Error fetching visits:', err)
+  } finally {
+    loading.value = false
+  }
+}
+
+// Dialog Functions
+const openEditDialog = (visit: Visit) => {
+  selectedVisitToEdit.value = visit
+  const latestActivity = getLatestActivity(visit.activities)
+  if (latestActivity) {
+    // Set the DatePicker value to the current latest activity timestamp
+    newActivityTimestamp.value = new Date(latestActivity.timestamp.toMillis())
+    editingActivityId.value = latestActivity.id
+  } else {
+    // If no activities, default to current time
+    newActivityTimestamp.value = new Date()
+    editingActivityId.value = null
+  }
+  displayDialog.value = true
+}
+
+const cancelEdit = () => {
+  displayDialog.value = false
+  selectedVisitToEdit.value = null
+  newActivityTimestamp.value = null
+  editingActivityId.value = null
+}
+
+const saveActivityTime = async () => {
+  if (!selectedVisitToEdit.value || !newActivityTimestamp.value || !editingActivityId.value) {
+    console.error('No visit, new timestamp, or activity ID selected for saving.')
+    return
+  }
+
+  isSaving.value = true
+  try {
+    const visitRef = doc(db, 'visits', selectedVisitToEdit.value.id)
+    const updatePath = `activities.${editingActivityId.value}.timestamp`
+
+    await updateDoc(visitRef, {
+      [updatePath]: Timestamp.fromDate(newActivityTimestamp.value),
+    })
+
+    console.log(
+      `Visit ${selectedVisitToEdit.value.id}, activity ${editingActivityId.value} updated successfully!`,
+    )
+
+    await fetchVisits()
+
+    cancelEdit()
+  } catch (err: any) {
+    error.value =
+      err instanceof Error ? err : new Error(err.message || 'An unknown error occurred during save')
+    console.error('Error updating activity timestamp:', err)
+  } finally {
+    isSaving.value = false
+  }
+}
+
 onMounted(async () => {
   try {
     const visitsCollectionRef = collection(db, 'visits')
@@ -275,7 +384,12 @@ onUnmounted(() => {
 
             <!-- VISIT ACTIONS -->
             <div class="flex items-center space-x-2">
-              <PrimeButton text icon="pi pi-pencil" class="p-button-sm" />
+              <PrimeButton
+                @click="openEditDialog(visit)"
+                text
+                icon="pi pi-pencil"
+                class="p-button-sm"
+              />
               <PrimeButton text icon="pi pi-trash" class="p-button-sm p-button-danger" />
             </div>
           </div>
@@ -285,5 +399,46 @@ onUnmounted(() => {
       </div>
       <div v-else>No visits found.</div>
     </div>
+
+    <!-- Edit Activity Time Dialog -->
+    <PrimeDialog
+      v-model:visible="displayDialog"
+      modal
+      :header="dialogHeader"
+      :style="{ width: '50vw' }"
+      :breakpoints="{ '960px': '75vw', '641px': '100vw' }"
+      class="p-fluid"
+    >
+      <div class="field mb-4">
+        <label for="newTimestamp" class="block text-sm font-medium text-gray-700 mb-1"
+          >New Latest Activity Date/Time:</label
+        >
+        <PrimeDatePicker
+          id="newTimestamp"
+          v-model="newActivityTimestamp"
+          showTime
+          hourFormat="24"
+          :manualInput="false"
+          dateFormat="dd/mm/yy"
+          class="w-full"
+        />
+      </div>
+
+      <template #footer>
+        <PrimeButton
+          label="Cancel"
+          icon="pi pi-times"
+          class="p-button-text p-button-secondary"
+          @click="cancelEdit"
+        />
+        <PrimeButton
+          label="Save"
+          icon="pi pi-check"
+          class="p-button-primary"
+          @click="saveActivityTime"
+          :loading="isSaving"
+        />
+      </template>
+    </PrimeDialog>
   </div>
 </template>
