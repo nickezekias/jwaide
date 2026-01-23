@@ -283,7 +283,7 @@ onUnmounted(() => {
         </ul>
       </div>
       <template #footer>
-        <Button
+        <PrimeButton
           label="Close"
           icon="pi pi-times"
           class="p-button-text"
