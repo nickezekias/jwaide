@@ -422,7 +422,7 @@ onUnmounted(() => {
               <i class="pi" :class="contact.isStudy ? 'pi-address-book' : 'pi-clock'"></i>
 
               <div class="flex-1">
-                <h4 class="text-lg font-semibold text-gray-800 mb-1">
+                <h4 class="text-lg font-semibold text-primary cursor-pointer">
                   {{ contact.quarter }}, {{ contact.address }}, {{ contact.name }}
                 </h4>
                 <p
