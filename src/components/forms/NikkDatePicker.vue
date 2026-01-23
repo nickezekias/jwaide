@@ -10,6 +10,7 @@ const props = defineProps<{
   disabled?: boolean
   errorHelpLabel: string | undefined
   hint?: string | undefined
+  hourFormat?: '12' | '24'
   isError: boolean | undefined
   label: string
   manualInput?: boolean
@@ -20,6 +21,7 @@ const props = defineProps<{
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   selectionMode: any
   showButtonBar?: boolean
+  showTime?: boolean
 }>()
 </script>
 
@@ -31,6 +33,7 @@ const props = defineProps<{
         class="w-full shadow-none"
         :dateFormat="props.dateFormat"
         :disabled="props.disabled"
+        :hourFormat="props.hourFormat"
         :invalid="props.isError"
         :id="props.id"
         :manualInput="props.manualInput"
@@ -39,6 +42,7 @@ const props = defineProps<{
         :name="props.name"
         :readonly="props.readonly"
         :selectionMode="props.selectionMode"
+        :showTime="props.showTime"
         :showButtonBar="props.showButtonBar"
       />
       <label :class="props.isError ? 'nikk-invalid' : ''" :for="props.id">{{
