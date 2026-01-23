@@ -16,7 +16,7 @@ import PrimeTag from 'primevue/tag'
 import NikkDatePicker from '@/components/forms/NikkDatePicker.vue'
 import NikkTextArea from '@/components/forms/NikkTextArea.vue'
 
-// Interface for a single visit within the visits object (formerly Activity)
+// Interface for a single visit within the visits object (formerly Visit)
 interface Visit {
   id: string
   timestamp: Timestamp
@@ -134,7 +134,7 @@ const formatDateTime = (firestoreTimestamp: Timestamp): string => {
 }
 
 /**
- * Finds the latest visit from a given visits object (formerly activities).
+ * Finds the latest visit from a given visits object.
  */
 const getLatestVisit = (visitsObj: Visits): Visit | null => {
   const visitEntries = Object.entries(visitsObj)
@@ -316,7 +316,7 @@ onUnmounted(() => {
                 {{ contact.quarter }}, {{ contact.address }}, {{ contact.name }}
               </h2>
               <div v-if="getLatestVisit(contact.visits)">
-                <div class="activity-summary">
+                <div class="visit-summary">
                   <div class="flex space-between gap-2 items-center">
                     <PrimeTag
                       icon="pi pi-clock"
@@ -334,7 +334,7 @@ onUnmounted(() => {
                     </span>
                   </div>
                   <div
-                    class="activity-notes bg-emphasis rounded border-surface-200 text-surface-600 p-1 mt-2 text-sm"
+                    class="visit-notes bg-emphasis rounded border-surface-200 text-surface-600 p-1 mt-2 text-sm"
                   >
                     {{ getLatestVisit(contact.visits)?.notes || 'N/A' }}
                   </div>
