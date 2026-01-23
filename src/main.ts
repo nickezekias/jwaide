@@ -18,6 +18,8 @@ import Dialog from 'primevue/dialog'
 import Message from 'primevue/message'
 import DatePicker from 'primevue/datepicker'
 import Tag from 'primevue/tag'
+import DataView from 'primevue/dataview' // New: For the contact list itself
+import Select from 'primevue/select'
 
 const app = createApp(App)
 
@@ -34,5 +36,7 @@ app.component('PrimeDialog', Dialog)
 app.component('PrimeMessage', Message)
 app.component('PrimeDatePicker', DatePicker)
 app.component('PrimeTag', Tag)
+app.component('PrimeDataView', DataView)
+app.component('PrimeSelect', Select)
 
 app.mount('#app')
