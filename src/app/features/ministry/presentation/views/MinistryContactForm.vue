@@ -13,16 +13,21 @@ const { t } = useI18n()
  * Senior Dev Note:
  * We pull everything from the composable. The view doesn't care
  * about the validation logic or the specific field keys.
+ * This separation of concerns allows the form builder to be 100% generic.
  */
 const { ministrySchema, initialValues, formSections, isLoading, handleSave } = useMinistryForm()
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const onSubmit = async (payload: any) => {
   // PrimeVue 4 Form passes the validated values in payload.values
+  // The handleSave in our composable transforms these into a Domain Entity
   const result = await handleSave(payload.values)
 
   if (result.success) {
-    // Logic for successful save (e.g., emit event or redirect)
+    /**
+     * Senior Fix: Upon success, we typically emit an event so the parent
+     * (e.g., a Sidebar or Dialog) can close, or we navigate back to the list.
+     */
     console.log('Domain Operation Successful')
   }
 }
@@ -31,14 +36,14 @@ const onSubmit = async (payload: any) => {
 <template>
   <div class="ministry-contact-form-view w-full max-w-5xl mx-auto p-4 animate-fade-in">
     <PrimeCard
-      class="border-none shadow-2xl rounded-2xl overflow-hidden bg-white/80 backdrop-blur-md"
+      class="border-none shadow-2xl rounded-2xl overflow-hidden bg-white/80 backdrop-blur-md ring-1 ring-slate-200/50"
     >
       <template #title>
-        <div class="flex flex-col gap-1 pb-4">
-          <h2 class="text-3xl font-extrabold text-slate-900 tracking-tight">
+        <div class="flex flex-col gap-2 pb-6">
+          <h2 class="text-3xl font-extrabold text-slate-900 tracking-tight leading-tight">
             {{ t('ministry.form.title') }}
           </h2>
-          <p class="text-slate-500 font-medium">
+          <p class="text-slate-500 font-medium text-lg max-w-2xl">
             {{ t('ministry.form.description') }}
           </p>
         </div>
@@ -53,21 +58,22 @@ const onSubmit = async (payload: any) => {
           @submit="onSubmit"
         >
           <template #actions>
-            <div class="flex items-center justify-end gap-4 mt-10 pt-6 border-t border-slate-100">
+            <div class="flex items-center justify-end gap-4 mt-12 pt-8 border-t border-slate-100">
               <PrimeButton
                 type="button"
                 :label="t('common.actions.cancel')"
                 severity="secondary"
-                variant="outlined"
-                class="border-slate-200 text-slate-700 hover:bg-slate-50"
+                variant="text"
+                class="font-semibold text-slate-600 hover:bg-slate-100 px-6"
                 :disabled="isLoading"
               />
+
               <PrimeButton
                 type="submit"
                 :label="t('common.actions.save_contact')"
-                icon="pi pi-save"
+                icon="pi pi-check-circle"
                 :loading="isLoading"
-                class="bg-primary hover:bg-primary-emphasis px-10 py-3 shadow-lg shadow-primary/20 transition-all active:scale-95"
+                class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-10 py-3.5 shadow-xl shadow-indigo-200 transition-all active:scale-[0.98] border-none"
               />
             </div>
           </template>
@@ -83,13 +89,13 @@ const onSubmit = async (payload: any) => {
  * to give it that "Google-sleek" feel.
  */
 .animate-fade-in {
-  animation: fadeIn 0.4s ease-out;
+  animation: fadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(20px);
   }
   to {
     opacity: 1;
@@ -97,7 +103,12 @@ const onSubmit = async (payload: any) => {
   }
 }
 
+/* Enhancing PrimeVue Card internal layout without affecting global styles */
 :deep(.p-card-body) {
-  padding: 2.5rem;
+  padding: 3rem;
+}
+
+:deep(.p-card-title) {
+  margin-bottom: 0;
 }
 </style>
