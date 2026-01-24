@@ -1,9 +1,8 @@
 import { defineStore } from 'pinia'
-import { ref, shallowRef, computed } from 'vue'
+import { ref, shallowRef, computed, markRaw } from 'vue'
 
 import type { MinistryContact } from '@/app/features/ministry/domain/entities/ministry-contact'
 import type { IMinistryFilters } from '@/app/features/ministry/domain/repositories/i-ministry-repository'
-
 import { getErrorMessage } from '@/app/shared/domain/errors/error-utils'
 
 import {
@@ -20,6 +19,7 @@ import {
  */
 export const useMinistryStore = defineStore('ministry', () => {
   // --- State ---
+  // Using shallowRef to preserve Class Identity and avoid Proxy overhead
   const contacts = shallowRef<MinistryContact[]>([])
   const loading = ref<boolean>(false)
   const error = ref<string | null>(null)
@@ -39,7 +39,9 @@ export const useMinistryStore = defineStore('ministry', () => {
     loading.value = true
     error.value = null
     try {
-      contacts.value = await getAllContactsUseCase.execute(filters)
+      const results = await getAllContactsUseCase.execute(filters)
+      // markRaw ensures the Class Instance stays "Pure"
+      contacts.value = results.map((contact) => markRaw(contact))
     } catch (err: unknown) {
       error.value = getErrorMessage(err, 'shared.notifications.unexpected_error')
     } finally {
@@ -55,19 +57,24 @@ export const useMinistryStore = defineStore('ministry', () => {
     loading.value = true
     error.value = null
     try {
-      // Senior Fix: Ensure the Use Case returns a full 'MinistryContact' instance
       const savedEntity = await saveContactUseCase.execute(contact)
 
-      const index = contacts.value.findIndex((c) => c.id === contact.id)
-      const updatedContacts = [...contacts.value]
+      /**
+       * SENIOR FIX: Triggering Reactivity.
+       * We MUST create a new array reference to trigger the shallowRef.
+       */
+      const updatedList = [...contacts.value]
+      const index = updatedList.findIndex((c) => c.id === contact.id)
+      const entryToStore = markRaw(savedEntity)
 
       if (index !== -1) {
-        updatedContacts[index] = savedEntity
+        updatedList[index] = entryToStore
       } else {
-        updatedContacts.push(savedEntity)
+        updatedList.push(entryToStore)
       }
-      // This assignment triggers the Vue 3 reactivity system
-      contacts.value = updatedContacts
+
+      // Explicit re-assignment triggers the UI update
+      contacts.value = updatedList
     } catch (err: unknown) {
       error.value = getErrorMessage(err, 'shared.notifications.unexpected_error')
       throw err // Propagate for Toast in the Composable
@@ -80,14 +87,13 @@ export const useMinistryStore = defineStore('ministry', () => {
     const backup = [...contacts.value]
     error.value = null
 
-    // Optimistic Update
+    // Optimistic Update (Reference change triggers reactivity automatically)
     contacts.value = contacts.value.filter((c) => c.id !== id)
 
     try {
       await deleteContactUseCase.execute(id)
     } catch (err: unknown) {
-      // Rollback on failure
-      contacts.value = backup
+      contacts.value = backup // Rollback
       error.value = getErrorMessage(err, 'shared.notifications.unexpected_error')
       throw err
     }
