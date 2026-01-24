@@ -21,7 +21,7 @@ export interface IMinistryRepository {
   /**
    * Atomic operation to create or update a contact.
    */
-  save(contact: MinistryContact): Promise<void>
+  save(contact: MinistryContact): Promise<MinistryContact>
 
   /**
    * Removes the document from Firestore.

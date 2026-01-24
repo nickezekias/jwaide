@@ -14,12 +14,12 @@ export class SaveContact {
    * Executes the save operation.
    * Logic like 'last modified' updates or cross-feature notifications belongs here.
    */
-  async execute(contact: MinistryContact): Promise<void> {
+  async execute(contact: MinistryContact): Promise<MinistryContact> {
     // Business Rule: We might want to refresh the updatedAt timestamp before saving
     // Since our entity is immutable, we'd theoretically create a new instance here
     // if we wanted to enforce a server-side timestamp update.
 
-    await this.repository.save(contact)
+    return await this.repository.save(contact)
 
     // Google-grade tip: You could trigger a Sync event here for offline-first support
     console.log(`[Use Case] Contact ${contact.id} saved successfully.`)
