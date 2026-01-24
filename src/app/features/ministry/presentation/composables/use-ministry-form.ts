@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import * as zod from 'zod'
 import { useI18n } from 'vue-i18n'
+import { useToast } from 'primevue/usetoast' // Import Toast Service
 
 // Absolute Imports
 import { MinistryContact } from '@/app/features/ministry/domain/entities/ministry-contact'
@@ -9,30 +10,19 @@ import { MINISTRY_FORM_CONFIG } from '@/app/features/ministry/presentation/const
 
 export const useMinistryForm = () => {
   const { t } = useI18n()
+  const toast = useToast() // Initialize Toast
   const isLoading = ref(false)
 
-  // Get the raw values from your static entity (e.g., ['bible_study', 'return_visit'])
   const VALID_TYPES = Object.values(MinistryContact.TYPES)
 
-  /**
-   * 🛠️ THE CLEAN SOLUTION:
-   * We use zod.string() + .refine() to avoid the zod.enum overload mess.
-   * This is more flexible and handles the localization perfectly.
-   */
   const ministrySchema = zod.object({
     name: zod.string().trim().min(1, t('ministry.errors.name_required')),
 
-    /**
-     * Fix for the zod.enum error:
-     * 1. It's a string.
-     * 2. It cannot be empty (.min(1) catches the "required" state).
-     * 3. It must exist in our Domain Entity list (.refine() catches "invalid" state).
-     */
     type: zod
       .string()
-      .min(1, t('ministry.errors.type_required')) // Catches empty selection
+      .min(1, t('ministry.errors.type_required'))
       .refine((val) => VALID_TYPES.includes(val as any), {
-        message: t('ministry.errors.type_invalid'), // Catches hacked/wrong values
+        message: t('ministry.errors.type_invalid'),
       }),
 
     address: zod.object({
@@ -43,21 +33,54 @@ export const useMinistryForm = () => {
 
   const initialValues = ref({
     name: '',
-    type: '', // Empty string works with .min(1) to trigger "Required"
+    type: '',
     address: {
       street: '',
       city: '',
     },
   })
 
+  /**
+   * 🛠️ Robust Error Handling
+   * We parse the data and catch ZodErrors specifically to show a Toast.
+   */
   const handleSave = async (values: any) => {
     isLoading.value = true
+
     try {
+      // 1. Validate the data
       const validatedData = ministrySchema.parse(values)
+
+      // 2. Call Domain Use Case (Placeholder)
       console.log('Valid Submission:', validatedData)
+
+      toast.add({
+        severity: 'success',
+        summary: t('common.messages.success'),
+        detail: t('ministry.messages.save_success'),
+        life: 3000,
+      })
+
       return { success: true }
     } catch (error) {
-      console.error('Validation failed', error)
+      // 3. Handle Validation Errors
+      if (error instanceof zod.ZodError) {
+        toast.add({
+          severity: 'error',
+          summary: t('common.errors.validation_title'),
+          detail: t('common.errors.check_fields'),
+          life: 5000,
+        })
+      } else {
+        // 4. Handle Unexpected/Domain Errors
+        toast.add({
+          severity: 'error',
+          summary: t('common.errors.error'),
+          detail: t('common.errors.something_went_wrong'),
+          life: 5000,
+        })
+      }
+
       return { success: false, error }
     } finally {
       isLoading.value = false

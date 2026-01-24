@@ -21,6 +21,7 @@ import Tag from 'primevue/tag'
 import DataView from 'primevue/dataview' // New: For the contact list itself
 import Select from 'primevue/select'
 import Toolbar from 'primevue/toolbar'
+import ToastService from 'primevue/toastservice'
 
 const app = createApp(App)
 
@@ -30,6 +31,8 @@ app.use(router)
 app.use(i18n)
 
 app.use(PrimeVue, primevueConfig)
+
+app.use(ToastService)
 
 app.component('PrimeButton', Button)
 app.component('PrimeInputText', InputText)
