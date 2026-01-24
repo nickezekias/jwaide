@@ -1,13 +1,21 @@
 // src/app/shared/domain/value-objects/address.ts
+
 import { DomainError } from '@/app/shared/domain/errors/domain-error'
 
 export interface AddressProps {
   street?: string
+  /** * 'quarter' represents the local neighborhood or district.
+   * Critical for regions without formal street names (e.g., Africa, SE Asia).
+   */
   quarter?: string
+  /**
+   * 'landmark' provides visual cues (e.g., "Next to the blue pharmacy").
+   * Essential for finding contacts in informal housing areas.
+   */
   landmark?: string
   city: string
   province?: string
-  countryCode: string
+  countryCode: string // ISO 3166-1 alpha-2
   coordinates?: {
     lat: number
     lng: number
@@ -22,44 +30,31 @@ export class Address {
     this.props = Object.freeze({ ...props })
   }
 
-  /**
-   * Domain Validation Logic
-   * Throws localized keys using snake_case convention
-   */
   private validate(props: AddressProps): void {
-    if (!props.city) {
-      throw new DomainError('errors.address.city_required')
-    }
+    if (!props.city) throw new DomainError('errors.address.city_required')
+    if (!props.countryCode) throw new DomainError('errors.address.country_required')
 
-    if (!props.countryCode) {
-      throw new DomainError('errors.address.country_required')
-    }
-
-    // Must have at least one specific detail to identify the location.
-    const hasSpecifics = props.street || props.quarter || props.landmark
-    if (!hasSpecifics) {
+    // To be "reachable," we need at least one local identifier.
+    const hasIdentifier = props.street || props.quarter || props.landmark
+    if (!hasIdentifier) {
       throw new DomainError('errors.address.location_identifiers_missing')
     }
   }
 
   // --- Getters ---
-
-  get street(): string | undefined {
+  get street() {
     return this.props.street
   }
-  get quarter(): string | undefined {
+  get quarter() {
     return this.props.quarter
   }
-  get landmark(): string | undefined {
+  get landmark() {
     return this.props.landmark
   }
-  get city(): string {
+  get city() {
     return this.props.city
   }
-  get province(): string | undefined {
-    return this.props.province
-  }
-  get countryCode(): string {
+  get countryCode() {
     return this.props.countryCode
   }
   get coordinates() {
@@ -67,23 +62,19 @@ export class Address {
   }
 
   /**
-   * Formatted summary for scannable UI components.
+   * Alias for quarter to satisfy UI/Business requirements
+   * where 'neighborhood' is the preferred terminology.
    */
-  get summary(): string {
-    const main = this.props.street || this.props.quarter || this.props.landmark
-    return `${main}, ${this.props.city}`
+  get neighborhood(): string | undefined {
+    return this.props.quarter
   }
 
   /**
-   * Structural equality check for Value Objects.
+   * Formats the address for a scannable UI list.
+   * Prioritizes landmarks/quarters for localized finding.
    */
-  public equals(other: Address): boolean {
-    return (
-      this.props.street === other.street &&
-      this.props.quarter === other.quarter &&
-      this.props.landmark === other.landmark &&
-      this.props.city === other.city &&
-      this.props.countryCode === other.countryCode
-    )
+  get summary(): string {
+    const detail = this.props.landmark || this.props.street || this.props.quarter
+    return `${detail}, ${this.props.city}`
   }
 }
