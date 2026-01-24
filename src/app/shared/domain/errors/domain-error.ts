@@ -1,18 +1,27 @@
+// src/app/shared/domain/errors/domain-error.ts
+
 /**
- * Custom error class for business rule violations.
+ * DomainError
+ * Pure business rule violation. Agnostic of UI frameworks.
  */
 export class DomainError extends Error {
-  public readonly i18nKey: string
+  public readonly messageKey: string
+  public readonly timestamp: Date
 
-  constructor(i18nKey: string) {
-    super(i18nKey)
+  constructor(messageKey: string) {
+    super(messageKey)
     this.name = 'DomainError'
-    this.i18nKey = i18nKey
+    this.messageKey = messageKey
+    this.timestamp = new Date()
 
-    // Check if the V8 captureStackTrace exists on the global Error object
-    if ('captureStackTrace' in Error) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      ;(Error as any).captureStackTrace(this, DomainError)
-    }
+    // Critical for 'instanceof' reliability in compiled TS
+    Object.setPrototypeOf(this, DomainError.prototype)
+  }
+
+  /**
+   * Type guard to safely identify DomainErrors in catch blocks.
+   */
+  public static isDomainError(error: unknown): error is DomainError {
+    return error instanceof DomainError
   }
 }
