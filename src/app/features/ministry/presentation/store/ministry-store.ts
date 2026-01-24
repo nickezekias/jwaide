@@ -1,14 +1,11 @@
-// src/app/features/ministry/presentation/store/ministry-store.ts
-
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref, shallowRef, computed } from 'vue'
 
-// --- Type-Only Imports (Optimization) ---
 import type { MinistryContact } from '@/app/features/ministry/domain/entities/ministry-contact'
 import type { IMinistryFilters } from '@/app/features/ministry/domain/repositories/i-ministry-repository'
 
-// --- Concrete Imports ---
 import { getErrorMessage } from '@/app/shared/domain/errors/error-utils'
+
 import {
   getAllContactsUseCase,
   saveContactUseCase,
@@ -23,38 +20,28 @@ import {
  */
 export const useMinistryStore = defineStore('ministry', () => {
   // --- State ---
-  const contacts = ref<MinistryContact[]>([])
+  const contacts = shallowRef<MinistryContact[]>([])
   const loading = ref<boolean>(false)
   const error = ref<string | null>(null)
 
   // --- Getters ---
-
-  /**
-   * Filters contacts that require immediate attention.
-   * Leverages the Entity's internal business logic.
-   */
   const urgentContacts = computed(() => contacts.value.filter((c) => c.isUrgent()))
 
   /**
    * Helper to find a specific contact in the local state.
    */
-  const getContactById = (id: string) => computed(() => contacts.value.find((c) => c.id === id))
+  const getContactById = (id: string): MinistryContact | undefined =>
+    contacts.value.find((c) => c.id === id)
 
   // --- Actions ---
 
-  /**
-   * Loads contacts from Firestore via the GetAllContacts use case.
-   */
   async function fetchContacts(filters?: IMinistryFilters): Promise<void> {
     loading.value = true
     error.value = null
-
     try {
-      // Logic-less delegation: the Use Case handles sorting and filtering
       contacts.value = await getAllContactsUseCase.execute(filters)
     } catch (err: unknown) {
-      error.value = getErrorMessage(err, 'errors.ministry.fetch_failed')
-      console.error('[Ministry Store - fetchContacts]', err)
+      error.value = getErrorMessage(err, 'shared.notifications.unexpected_error')
     } finally {
       loading.value = false
     }
@@ -67,49 +54,51 @@ export const useMinistryStore = defineStore('ministry', () => {
   async function saveContact(contact: MinistryContact): Promise<void> {
     loading.value = true
     error.value = null
-
     try {
-      await saveContactUseCase.execute(contact)
+      // Senior Fix: Ensure the Use Case returns a full 'MinistryContact' instance
+      const savedEntity = await saveContactUseCase.execute(contact)
 
-      // Refresh local state to ensure Domain consistency
-      await fetchContacts()
+      const index = contacts.value.findIndex((c) => c.id === contact.id)
+      const updatedContacts = [...contacts.value]
+
+      if (index !== -1) {
+        updatedContacts[index] = savedEntity
+      } else {
+        updatedContacts.push(savedEntity)
+      }
+      // This assignment triggers the Vue 3 reactivity system
+      contacts.value = updatedContacts
     } catch (err: unknown) {
-      error.value = getErrorMessage(err, 'errors.ministry.save_failed')
-      console.error('[Ministry Store - saveContact]', err)
-      throw err // Propagate for UI notification (PrimeToast)
+      error.value = getErrorMessage(err, 'shared.notifications.unexpected_error')
+      throw err // Propagate for Toast in the Composable
     } finally {
       loading.value = false
     }
   }
 
-  /**
-   * Removes a contact and performs an optimistic UI update.
-   */
   async function removeContact(id: string): Promise<void> {
-    const originalContacts = [...contacts.value]
+    const backup = [...contacts.value]
+    error.value = null
+
+    // Optimistic Update
+    contacts.value = contacts.value.filter((c) => c.id !== id)
 
     try {
-      // Optimistic Update: Assume success for a snappy UI
-      contacts.value = contacts.value.filter((c) => c.id !== id)
-
       await deleteContactUseCase.execute(id)
     } catch (err: unknown) {
       // Rollback on failure
-      contacts.value = originalContacts
-      error.value = getErrorMessage(err, 'errors.ministry.delete_failed')
-      console.error('[Ministry Store - removeContact]', err)
+      contacts.value = backup
+      error.value = getErrorMessage(err, 'shared.notifications.unexpected_error')
+      throw err
     }
   }
 
   return {
-    // State
     contacts,
     loading,
     error,
-    // Getters
     urgentContacts,
     getContactById,
-    // Actions
     fetchContacts,
     saveContact,
     removeContact,
