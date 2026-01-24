@@ -71,7 +71,9 @@ export const useMinistryForm = () => {
           detail: t('common.errors.check_fields'),
           life: 5000,
         })
+        console.error(error)
       } else {
+        console.warn(error)
         // 4. Handle Unexpected/Domain Errors
         toast.add({
           severity: 'error',
