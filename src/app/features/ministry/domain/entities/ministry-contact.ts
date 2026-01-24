@@ -166,9 +166,19 @@ export class MinistryContact {
   }
 
   /**
-   * Exports raw props for the Mapper.
+   * Converts the Entity into a plain JavaScript object (DTO).
+   * This flattens Domain Value Objects into primitives, ensuring the
+   * Infrastructure layer (Firestore) receives serializable data.
    */
-  public toPersistence(): MinistryContactProps {
-    return { ...this.props }
+  public toDTO() {
+    return {
+      ...this.props,
+      // Delegate flattening to the Value Objects themselves
+      address: this.props.address.toValue(),
+      phones: this.props.phones.map((phone) => phone.toValue()),
+      // Ensure Dates are preserved as Date objects for the Firestore driver
+      createdAt: this.props.createdAt,
+      updatedAt: this.props.updatedAt,
+    }
   }
 }
