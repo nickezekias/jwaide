@@ -8,7 +8,7 @@ import { MinistryContact } from '@/app/features/ministry/domain/entities/ministr
  * Value ('bible_study') -> value for the Zod schema
  */
 const ministryTypeOptions = Object.entries(MinistryContact.TYPES).map(([key, value]) => ({
-  labelKey: `ministry.types.${key.toLowerCase()}`,
+  labelKey: `features.ministry.contacts.types.${key.toLowerCase()}`,
   value: value,
 }))
 
@@ -20,25 +20,24 @@ export const MINISTRY_FORM_CONFIG: FormSection[] = [
     fields: [
       {
         name: 'name',
-        labelKey: 'ministry.fields.name',
+        tLabel: 'features.ministry.contacts.form.fields.name.label',
         component: 'text',
         colSpan: 2, // Full width for the name
       },
       {
         name: 'type',
-        labelKey: 'ministry.fields.type',
+        tLabel: 'features.ministry.contacts.form.fields.type.label',
         component: 'select',
         props: {
           options: ministryTypeOptions,
           optionLabel: 'labelKey', // Handled by NikkSelect $t() logic
           optionValue: 'value',
-          placeholder: 'ministry.placeholders.select_type',
           fluid: true,
         },
       },
       {
         name: 'visitDate',
-        labelKey: 'ministry.fields.date',
+        tLabel: 'ministry.fields.date',
         component: 'datepicker', // Assuming you'll add this to NIKK_COMPONENTS
       },
     ],
@@ -55,18 +54,18 @@ export const MINISTRY_FORM_CONFIG: FormSection[] = [
         fields: [
           {
             name: 'address.street',
-            labelKey: 'ministry.fields.street',
+            tLabel: 'ministry.fields.street',
             component: 'text',
             colSpan: 2,
           },
           {
             name: 'address.city',
-            labelKey: 'ministry.fields.city',
+            tLabel: 'ministry.fields.city',
             component: 'text',
           },
           {
             name: 'address.postalCode',
-            labelKey: 'ministry.fields.zip',
+            tLabel: 'ministry.fields.zip',
             component: 'text',
           },
         ],

@@ -61,7 +61,8 @@ const titleClasses = computed(() => [
         <component
           :is="NIKK_COMPONENTS[field.component]"
           :name="field.name"
-          :label="t(field.labelKey)"
+          :tLabel="field.tLabel ? t(field.tLabel) : undefined"
+          :label="field.label ? field.label : undefined"
           v-bind="field.props"
         />
 

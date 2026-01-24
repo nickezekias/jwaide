@@ -6,7 +6,8 @@ import type { NikkFieldType } from '@/app/shared/presentation/components/form-bu
  */
 export interface FormField {
   name: string // Maps to the key in your Zod schema (e.g., 'address.city')
-  labelKey: string // i18n key (snake_case)
+  tLabel?: string // i18n key (snake_case)
+  label?: string // Not localized label fallback
   component: NikkFieldType // Restricted to our registry: 'text' | 'select' | 'date' etc.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   props?: Record<string, any> // Extra PrimeVue/Nikk props (options, rows, min/max)

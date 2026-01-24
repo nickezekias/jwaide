@@ -1,61 +1,69 @@
 {
-  "common": {
+  "shared": {
     "actions": {
       "save": "Save",
-      "save_contact": "Save Contact",
       "cancel": "Cancel",
       "edit": "Edit",
-      "delete": "Delete"
+      "delete": "Delete",
+      "confirm": "Confirm",
+      "back": "Back"
     },
-    "errors": {
-      "error": "Error",
-      "validation_title": "Form Invalid",
+    "notifications": {
+      "error_title": "Validation Error",
+      "success_title": "Success",
       "check_fields": "Please check the highlighted fields and try again.",
-      "something_went_wrong": "An unexpected error occurred. Please try again later."
-    },
-    "messages": {
-      "success": "Success"
-    }
-  },
-  "ministry": {
-    "form": {
-      "title": "Ministry Contact",
-      "subtitle": "Record details of your ministry activity and return visits.",
-      "description": "Manage individual contact details and record spiritual progress."
-    },
-    "sections": {
-      "details": "Contact Information",
-      "address": "Location Details"
-    },
-    "fields": {
-      "name": "Full Name",
-      "type": "Contact Type",
-      "date": "Visit Date",
-      "street": "Street Address",
-      "city": "City",
-      "zip": "Postal Code",
-      "notes": "Notes"
+      "unexpected_error": "An unexpected system error occurred."
     },
     "placeholders": {
-      "select_type": "Select a contact type..."
-    },
-    "types": {
-      "bible_study": "Bible Study",
-      "return_visit": "Return Visit",
-      "do_not_visit": "Do Not Visit",
-      "forwarded": "Forwarded",
-      "not_interested": "Not Interested",
-      "magazine_route": "Magazine Route"
-    },
-    "errors": {
-      "name_required": "Please enter the contact's name.",
-      "type_required": "Selecting a contact type is mandatory.",
-      "type_invalid": "The selected contact type is not valid.",
-      "street_required": "Street address is required for mapping.",
-      "city_required": "Please provide a city."
-    },
-    "messages": {
-      "save_success": "The ministry contact has been saved successfully."
+      "select": "Select an option"
+    }
+  },
+  "features": {
+    "ministry": {
+      "contacts": {
+        "form": {
+          "sections": {
+            "identity": "Identity",
+            "location": "Address Information",
+            "notes": "Additional Remarks"
+          },
+          "fields": {
+            "name": {
+              "label": "Full Name",
+              "error_required": "Contact name is required."
+            },
+            "type": {
+              "label": "Contact Status",
+              "error_required": "Please select a contact status.",
+              "error_invalid": "The selected status is not valid."
+            },
+            "street": {
+              "label": "Street Address",
+              "error_required": "Street address is mandatory."
+            },
+            "city": {
+              "label": "City",
+              "error_required": "Please provide a city."
+            },
+            "zip": {
+              "label": "Zip Code"
+            },
+            "notes": {
+              "label": "Ministry Notes"
+            }
+          },
+          "messages": {
+            "save_success": "The contact has been saved successfully to your ministry records."
+          }
+        },
+        "types": {
+          "bible_study": "Bible Study",
+          "return_visit": "Return Visit",
+          "not_at_home": "Not at Home",
+          "not_interested": "Not Interested",
+          "do_not_visit": "Do Not Visit"
+        }
+      }
     }
   }
 }
