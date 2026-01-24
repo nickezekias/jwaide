@@ -3,26 +3,25 @@ import { MinistryContact } from '@/app/features/ministry/domain/entities/ministr
 
 /**
  * 🛠️ Transformation Logic:
- * We convert the static readonly TYPES object into an array of options.
- * Key (BIBLE_STUDY) -> labelKey for i18n
- * Value ('bible_study') -> value for the Zod schema
+ * Maps Domain types to i18n keys found in en.json: features.ministry.contacts.types.*
  */
-const ministryTypeOptions = Object.entries(MinistryContact.TYPES).map(([key, value]) => ({
-  labelKey: `features.ministry.contacts.types.${key.toLowerCase()}`,
+const ministryTypeOptions = Object.values(MinistryContact.TYPES).map((value) => ({
+  // value is already 'bible_study', 'return_visit', etc.
+  labelKey: `features.ministry.contacts.types.${value}`,
   value: value,
 }))
 
 export const MINISTRY_FORM_CONFIG: FormSection[] = [
   {
     id: 'ministry-main-section',
-    titleKey: 'ministry.sections.details',
+    titleKey: 'features.ministry.contacts.form.sections.identity',
     gridCols: 2,
     fields: [
       {
         name: 'name',
         tLabel: 'features.ministry.contacts.form.fields.name.label',
         component: 'text',
-        colSpan: 2, // Full width for the name
+        colSpan: 2,
       },
       {
         name: 'type',
@@ -30,23 +29,19 @@ export const MINISTRY_FORM_CONFIG: FormSection[] = [
         component: 'select',
         props: {
           options: ministryTypeOptions,
-          optionLabel: 'labelKey', // Handled by NikkSelect $t() logic
+          optionLabel: 'labelKey',
           optionValue: 'value',
           fluid: true,
+          placeholderKey: 'shared.placeholders.select', // Added shared placeholder
         },
-      },
-      {
-        name: 'visitDate',
-        tLabel: 'ministry.fields.date',
-        component: 'datepicker', // Assuming you'll add this to NIKK_COMPONENTS
       },
     ],
   },
   {
     id: 'ministry-address-section',
-    titleKey: 'ministry.sections.address',
+    titleKey: 'features.ministry.contacts.form.sections.location',
     gridCols: 1,
-    className: 'mt-6 p-4 bg-slate-50/50 rounded-lg border border-dashed border-slate-200',
+    className: 'mt-6 p-6 bg-slate-50/50 rounded-xl border border-dashed border-slate-200',
     sections: [
       {
         id: 'address-sub-grid',
@@ -54,21 +49,37 @@ export const MINISTRY_FORM_CONFIG: FormSection[] = [
         fields: [
           {
             name: 'address.street',
-            tLabel: 'ministry.fields.street',
+            tLabel: 'features.ministry.contacts.form.fields.street.label',
             component: 'text',
             colSpan: 2,
           },
           {
             name: 'address.city',
-            tLabel: 'ministry.fields.city',
+            tLabel: 'features.ministry.contacts.form.fields.city.label',
             component: 'text',
           },
           {
             name: 'address.postalCode',
-            tLabel: 'ministry.fields.zip',
+            tLabel: 'features.ministry.contacts.form.fields.zip.label',
             component: 'text',
           },
         ],
+      },
+    ],
+  },
+  {
+    id: 'ministry-notes-section',
+    titleKey: 'features.ministry.contacts.form.sections.notes',
+    gridCols: 1,
+    fields: [
+      {
+        name: 'notes',
+        tLabel: 'features.ministry.contacts.form.fields.notes.label',
+        component: 'textarea', // Assuming textarea support in builder
+        props: {
+          rows: 3,
+          autoResize: true,
+        },
       },
     ],
   },

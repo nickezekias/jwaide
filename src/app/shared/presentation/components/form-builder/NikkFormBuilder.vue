@@ -58,7 +58,7 @@ const onHandleSubmit = (e: any) => {
     <div class="flex justify-end items-center gap-4 pt-8 border-t border-slate-100">
       <PrimeButton
         type="button"
-        :label="$t('actions.cancel')"
+        :label="$t('shared.actions.cancel')"
         severity="secondary"
         variant="text"
         @click="emit('cancel')"
@@ -66,7 +66,7 @@ const onHandleSubmit = (e: any) => {
       />
       <PrimeButton
         type="submit"
-        :label="$t('actions.save')"
+        :label="$t('shared.actions.save')"
         :loading="props.loading"
         class="px-10 shadow-md"
         icon="pi pi-check"
