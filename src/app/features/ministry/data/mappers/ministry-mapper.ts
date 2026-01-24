@@ -60,32 +60,16 @@ export class MinistryMapper {
    * @returns A clean object compatible with Firestore.
    */
   static toPersistence(entity: MinistryContact): any {
+    // Senior Note: We leverage the Entity's toDTO() to get a flat representation.
+    // This maintains the Law of Demeter; the Mapper doesn't need to know VO internals.
+    const dto = entity.toDTO()
+
     return {
-      id: entity.id,
-      name: entity.name,
-      gender: entity.gender,
-      age: entity.age,
-      type: entity.type,
-      priority: entity.priority,
-      notes: entity.notes,
-
-      // Flatten Value Objects for NoSQL storage
-      address: {
-        street: entity.address.street,
-        quarter: entity.address.quarter, // Persistence uses 'quarter'
-        landmark: entity.address.landmark,
-        city: entity.address.city,
-        countryCode: entity.address.countryCode,
-        coordinates: entity.address.coordinates,
-      },
-
-      // Extract raw props from the PhoneNumber VOs
-      // Using .toRaw ensures we only save { countryCode, number }
-      phones: entity.phones.map((p) => p.toRaw),
-
-      // Firestore specifically optimizes for the 'Timestamp' type for sorting/queries
-      createdAt: Timestamp.fromDate(entity.createdAt),
-      updatedAt: Timestamp.fromDate(entity.updatedAt),
+      ...dto,
+      // Firestore specifically optimizes for the 'Timestamp' type for sorting/queries.
+      // We override the JS Dates from the DTO with Firestore Timestamps.
+      createdAt: Timestamp.fromDate(dto.createdAt),
+      updatedAt: Timestamp.fromDate(dto.updatedAt),
     }
   }
 }
