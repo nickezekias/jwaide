@@ -45,12 +45,13 @@ export class FirestoreMinistryRepository implements IMinistryRepository {
     return MinistryMapper.toDomain({ id: docSnap.id, ...docSnap.data() })
   }
 
-  async save(contact: MinistryContact): Promise<void> {
+  async save(contact: MinistryContact): Promise<MinistryContact> {
     const raw = MinistryMapper.toPersistence(contact)
     const docRef = doc(this.db, this.collectionName, contact.id)
 
     // Using setDoc with merge: true for "upsert" behavior
     await setDoc(docRef, raw, { merge: true })
+    return contact
   }
 
   async delete(id: string): Promise<void> {
