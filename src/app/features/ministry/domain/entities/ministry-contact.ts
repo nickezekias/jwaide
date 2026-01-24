@@ -3,13 +3,13 @@
 import { DomainError } from '@/app/shared/domain/errors/domain-error'
 import { Address } from '@/app/shared/domain/value-objects/address'
 import { PhoneNumber } from '@/app/shared/domain/value-objects/phone-number'
+import { BaseEntity, type BaseEntityProps } from '@/app/shared/domain/entities/base-entity'
 
 /**
- * Attributes for the MinistryContact Entity.
- * Using readonly arrays ensures data integrity across Vue 3/Pinia state.
+ * Business-specific attributes for the MinistryContact.
+ * We extend BaseEntityProps to inherit id, createdAt, and updatedAt.
  */
-export interface MinistryContactProps {
-  id: string
+export interface MinistryContactProps extends BaseEntityProps {
   name: string
   gender?: string
   age?: string
@@ -18,14 +18,11 @@ export interface MinistryContactProps {
   address: Address
   notes?: string
   readonly phones: readonly PhoneNumber[]
-  createdAt: Date
-  updatedAt: Date
 }
 
-export class MinistryContact {
+export class MinistryContact extends BaseEntity {
   /**
    * Static Dictionary: The single source of truth for contact classifications.
-   * Centralizes localized business logic for the entire feature.
    */
   public static readonly TYPES = {
     BIBLE_STUDY: 'bible_study',
@@ -36,27 +33,18 @@ export class MinistryContact {
     MAGAZINE_ROUTE: 'magazine_route',
   } as const
 
-  private props: MinistryContactProps // Senior Note: removed readonly to allow hydration re-assignment
+  private readonly props: MinistryContactProps
 
   constructor(props: MinistryContactProps) {
+    super(props)
     this.validate(props)
-
-    /**
-     * Defensive copy and deep freeze (shallow level for performance).
-     * Prevents mutations from the Data Layer or UI components.
-     */
     this.props = Object.freeze({
       ...props,
       phones: Object.freeze([...props.phones]),
     })
   }
 
-  /**
-   * Domain Validation Logic.
-   * Throws domain-specific errors with i18n keys for standard PrimeToast handling.
-   */
   private validate(props: MinistryContactProps): void {
-    if (!props.id) throw new DomainError('errors.contact.id_required')
     if (!props.name || props.name.trim().length < 2) {
       throw new DomainError('errors.contact.name_invalid')
     }
@@ -73,9 +61,6 @@ export class MinistryContact {
 
   // --- Getters ---
 
-  get id(): string {
-    return this.props.id
-  }
   get name(): string {
     return this.props.name
   }
@@ -100,27 +85,13 @@ export class MinistryContact {
   get phones(): readonly PhoneNumber[] {
     return this.props.phones
   }
-  get createdAt(): Date {
-    return this.props.createdAt
-  }
-  get updatedAt(): Date {
-    return this.props.updatedAt
-  }
 
-  /**
-   * Domain Alias: Neighborhood.
-   * Bridges technical 'quarter' terminology with consumer-facing 'neighborhood'.
-   */
   get neighborhood(): string | undefined {
     return this.props.address.neighborhood
   }
 
   // --- Domain Logic ---
 
-  /**
-   * Evaluates if the contact should be actively worked in the field.
-   * Centralizes restricted status logic (e.g., Do Not Visit).
-   */
   public shouldVisit(): boolean {
     const restricted: string[] = [
       MinistryContact.TYPES.DO_NOT_VISIT,
@@ -130,41 +101,24 @@ export class MinistryContact {
   }
 
   /**
-   * Domain-level hydration for persistence consistency.
-   * Senior Note: Since props are frozen, we create a new frozen state.
-   */
-  public hydrateCreatedAt(date: Date): void {
-    if (!this.props.createdAt) {
-      this.props = Object.freeze({
-        ...this.props,
-        createdAt: date,
-      })
-      this.validate(this.props)
-    }
-  }
-
-  public hydrateUpdatedAt(date: Date): void {
-    this.props = Object.freeze({
-      ...this.props,
-      updatedAt: date,
-    })
-    this.validate(this.props)
-  }
-
-  /**
    * Converts the Entity into a plain JavaScript object (DTO).
-   * This flattens Domain Value Objects into primitives, ensuring the
-   * Infrastructure layer (Firestore) receives serializable data.
    */
   public toDTO() {
     return {
-      ...this.props,
-      // Delegate flattening to the Value Objects themselves
+      // Identity & Metadata from Base
+      id: this.id,
+      createdAt: this.createdAt,
+      updatedAt: this.updatedAt,
+      // Business props
+      name: this.props.name,
+      gender: this.props.gender,
+      age: this.props.age,
+      type: this.props.type,
+      priority: this.props.priority,
+      notes: this.props.notes,
+      // Value Object flattening
       address: this.props.address.toValue(),
       phones: this.props.phones.map((phone) => phone.toValue()),
-      // Ensure Dates are preserved as Date objects for the Firestore driver
-      createdAt: this.props.createdAt,
-      updatedAt: this.props.updatedAt,
     }
   }
 }
