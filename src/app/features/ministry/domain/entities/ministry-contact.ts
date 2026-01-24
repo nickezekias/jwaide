@@ -36,7 +36,7 @@ export class MinistryContact {
     MAGAZINE_ROUTE: 'magazine_route',
   } as const
 
-  private readonly props: MinistryContactProps
+  private props: MinistryContactProps // Senior Note: removed readonly to allow hydration re-assignment
 
   constructor(props: MinistryContactProps) {
     this.validate(props)
@@ -126,7 +126,6 @@ export class MinistryContact {
       MinistryContact.TYPES.DO_NOT_VISIT,
       MinistryContact.TYPES.NOT_INTERESTED,
     ]
-
     return !restricted.includes(this.props.type)
   }
 
@@ -142,5 +141,34 @@ export class MinistryContact {
    */
   public isUrgent(): boolean {
     return this.props.priority >= 4 && this.shouldVisit()
+  }
+
+  /**
+   * Domain-level hydration for persistence consistency.
+   * Senior Note: Since props are frozen, we create a new frozen state.
+   */
+  public hydrateCreatedAt(date: Date): void {
+    if (!this.props.createdAt) {
+      this.props = Object.freeze({
+        ...this.props,
+        createdAt: date,
+      })
+      this.validate(this.props)
+    }
+  }
+
+  public hydrateUpdatedAt(date: Date): void {
+    this.props = Object.freeze({
+      ...this.props,
+      updatedAt: date,
+    })
+    this.validate(this.props)
+  }
+
+  /**
+   * Exports raw props for the Mapper.
+   */
+  public toPersistence(): MinistryContactProps {
+    return { ...this.props }
   }
 }
