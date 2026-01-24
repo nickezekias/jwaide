@@ -37,7 +37,7 @@ const emit = defineEmits(['submit', 'cancel'])
  */
 const onHandleSubmit = (e: any) => {
   if (e.valid) {
-    emit('submit', e.values)
+    emit('submit', { values: e.values })
   }
 }
 </script>
