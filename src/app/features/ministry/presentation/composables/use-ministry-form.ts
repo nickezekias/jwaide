@@ -2,57 +2,79 @@
 import { ref } from 'vue'
 import * as zod from 'zod'
 import { useI18n } from 'vue-i18n'
-import { useToast } from 'primevue/usetoast' // Import Toast Service
+import { useToast } from 'primevue/usetoast'
 
 // Absolute Imports
 import { MinistryContact } from '@/app/features/ministry/domain/entities/ministry-contact'
 import { MINISTRY_FORM_CONFIG } from '@/app/features/ministry/presentation/constants/ministry-form-config'
+import { useMinistryStore } from '@/app/features/ministry/presentation/store/ministry-store'
+import { Address } from '@/app/shared/domain/value-objects/address'
 
-export const useMinistryForm = () => {
+export const useMinistryForm = (existingContact?: MinistryContact) => {
   const { t } = useI18n()
-  const toast = useToast() // Initialize Toast
+  const toast = useToast()
+  const store = useMinistryStore()
+
+  // We use the store's loading state to keep the UI in sync
   const isLoading = ref(false)
 
   const VALID_TYPES = Object.values(MinistryContact.TYPES)
 
   const ministrySchema = zod.object({
     name: zod.string().trim().min(1, t('ministry.errors.name_required')),
-
     type: zod
       .string()
       .min(1, t('ministry.errors.type_required'))
       .refine((val) => VALID_TYPES.includes(val as any), {
         message: t('ministry.errors.type_invalid'),
       }),
-
     address: zod.object({
       street: zod.string().trim().min(1, t('ministry.errors.street_required')),
       city: zod.string().trim().min(1, t('ministry.errors.city_required')),
     }),
   })
 
+  // Set initial values based on whether we are editing or creating
   const initialValues = ref({
-    name: '',
-    type: '',
+    name: existingContact?.name ?? '',
+    type: existingContact?.type ?? '',
     address: {
-      street: '',
-      city: '',
+      street: existingContact?.address.street ?? '',
+      city: existingContact?.address.city ?? '',
     },
   })
 
   /**
-   * 🛠️ Robust Error Handling
-   * We parse the data and catch ZodErrors specifically to show a Toast.
+   * 🏗️ Smart Orchestration
+   * This method maps the plain Form DTO back into a Rich Domain Entity.
    */
   const handleSave = async (values: any) => {
     isLoading.value = true
 
     try {
-      // 1. Validate the data
+      // 1. Zod Validation
       const validatedData = ministrySchema.parse(values)
 
-      // 2. Call Domain Use Case (Placeholder)
-      console.log('Valid Submission:', validatedData)
+      // 2. Map DTO to Entity/Value Objects
+      // We reconstruct the VOs here so the Entity remains valid
+      const address = new Address({
+        ...validatedData.address,
+        countryCode: 'GA', // Default for your context
+      })
+
+      const contactEntity = new MinistryContact({
+        id: existingContact?.id ?? crypto.randomUUID(),
+        name: validatedData.name,
+        type: validatedData.type as any,
+        address: address,
+        priority: existingContact?.priority ?? 3,
+        phones: existingContact?.phones ?? [],
+        createdAt: existingContact?.createdAt ?? new Date(),
+        updatedAt: new Date(), // Always refresh on save
+      })
+
+      // 3. Delegate Persistence to the Store
+      await store.saveContact(contactEntity)
 
       toast.add({
         severity: 'success',
@@ -62,8 +84,7 @@ export const useMinistryForm = () => {
       })
 
       return { success: true }
-    } catch (error) {
-      // 3. Handle Validation Errors
+    } catch (error: any) {
       if (error instanceof zod.ZodError) {
         toast.add({
           severity: 'error',
@@ -71,14 +92,12 @@ export const useMinistryForm = () => {
           detail: t('common.errors.check_fields'),
           life: 5000,
         })
-        console.error(error)
       } else {
-        console.warn(error)
-        // 4. Handle Unexpected/Domain Errors
+        // Handle Domain or Infrastructure Errors (from the Store)
         toast.add({
           severity: 'error',
           summary: t('common.errors.error'),
-          detail: t('common.errors.something_went_wrong'),
+          detail: error.message || t('common.errors.something_went_wrong'),
           life: 5000,
         })
       }
