@@ -97,13 +97,6 @@ export class PhoneNumber {
   }
 
   /**
-   * toRaw: Used by Mappers to persist structured data to Firestore.
-   */
-  get toRaw(): PhoneNumberProps {
-    return { ...this.props }
-  }
-
-  /**
    * value: The unique string representation (E.164).
    * Used for equality checks and database indexing.
    */
@@ -123,5 +116,13 @@ export class PhoneNumber {
    */
   public equals(other: PhoneNumber): boolean {
     return this.value === other.value
+  }
+
+  /**
+   * toValue: Returns the plain serializable DTO of the phone number.
+   * Consistent with the Address VO for domain-wide serialization standards.
+   */
+  public toValue(): PhoneNumberProps {
+    return { ...this.props }
   }
 }

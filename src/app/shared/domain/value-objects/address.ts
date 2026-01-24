@@ -77,4 +77,13 @@ export class Address {
     const detail = this.props.landmark || this.props.street || this.props.quarter
     return `${detail}, ${this.props.city}`
   }
+
+  /**
+   * Returns a plain serializable representation of the address.
+   * Senior Note: This ensures the Infrastructure layer receives a clean DTO
+   * without needing to know the internal structure or validation of the VO.
+   */
+  public toValue(): AddressProps {
+    return { ...this.props }
+  }
 }
