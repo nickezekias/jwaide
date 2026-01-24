@@ -130,20 +130,6 @@ export class MinistryContact {
   }
 
   /**
-   * Checks for presence of contact numbers. Useful for UI visibility logic.
-   */
-  public hasContactInfo(): boolean {
-    return this.props.phones.length > 0
-  }
-
-  /**
-   * Helper for PrimeVue templates to determine badge color based on priority.
-   */
-  public isUrgent(): boolean {
-    return this.props.priority >= 4 && this.shouldVisit()
-  }
-
-  /**
    * Domain-level hydration for persistence consistency.
    * Senior Note: Since props are frozen, we create a new frozen state.
    */
