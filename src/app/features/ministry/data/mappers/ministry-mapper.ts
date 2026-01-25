@@ -48,9 +48,12 @@ export class MinistryMapper {
       notes: raw.notes || '',
       address,
       phones,
-      // Firestore Timestamps must be converted to JS Dates for the Domain
-      createdAt: raw.createdAt instanceof Timestamp ? raw.createdAt.toDate() : new Date(),
-      updatedAt: raw.updatedAt instanceof Timestamp ? raw.updatedAt.toDate() : new Date(),
+      /** * Senior Fix: Hydration via BaseEntity constructor.
+       * We pass 'undefined' if the timestamp is missing so the BaseEntity
+       * can use its '?? new Date()' logic. This keeps the Domain in control.
+       */
+      createdAt: raw.createdAt instanceof Timestamp ? raw.createdAt.toDate() : undefined,
+      updatedAt: raw.updatedAt instanceof Timestamp ? raw.updatedAt.toDate() : undefined,
     })
   }
 
@@ -69,7 +72,8 @@ export class MinistryMapper {
       // Firestore specifically optimizes for the 'Timestamp' type for sorting/queries.
       // We override the JS Dates from the DTO with Firestore Timestamps.
       createdAt: Timestamp.fromDate(dto.createdAt),
-      updatedAt: Timestamp.fromDate(dto.updatedAt),
+      // We always stamp the current time on persistence for updatedAt
+      updatedAt: Timestamp.fromDate(new Date()),
     }
   }
 }
