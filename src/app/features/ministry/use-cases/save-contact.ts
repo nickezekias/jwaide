@@ -20,8 +20,5 @@ export class SaveContact {
     // if we wanted to enforce a server-side timestamp update.
 
     return await this.repository.save(contact)
-
-    // Google-grade tip: You could trigger a Sync event here for offline-first support
-    console.log(`[Use Case] Contact ${contact.id} saved successfully.`)
   }
 }
