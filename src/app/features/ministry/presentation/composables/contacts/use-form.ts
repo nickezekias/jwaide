@@ -20,7 +20,7 @@ export const useForm = (existingContact?: MinistryContact) => {
 
   const VALID_TYPES = Object.values(MinistryContact.TYPES)
 
-  const ministrySchema = zod.object({
+  const contactSchema = zod.object({
     name: zod.string().trim().min(1, t('ministry.errors.name_required')),
     type: zod
       .string()
@@ -53,7 +53,7 @@ export const useForm = (existingContact?: MinistryContact) => {
 
     try {
       // 1. Zod Validation
-      const validatedData = ministrySchema.parse(values)
+      const validatedData = contactSchema.parse(values)
 
       // 2. Map DTO to Entity/Value Objects
       // We reconstruct the VOs here so the Entity remains valid
@@ -109,7 +109,7 @@ export const useForm = (existingContact?: MinistryContact) => {
   }
 
   return {
-    ministrySchema,
+    ministrySchema: contactSchema,
     initialValues,
     isLoading,
     handleSave,
