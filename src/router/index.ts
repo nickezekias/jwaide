@@ -29,7 +29,7 @@ const router = createRouter({
                   path: 'create',
                   name: 'ministry.contacts.create',
                   component: () =>
-                    import('@/app/features/ministry/presentation/views/MinistryContactForm.vue'),
+                    import('@/app/features/ministry/presentation/views/contacts/CreateView.vue'),
                 },
               ],
             },

@@ -75,9 +75,9 @@ export class MinistryMapper {
       // Address Mapping (Delegated to toValue() result)
       address: {
         street: addressVal.street,
-        quarter: addressVal.quarter,
+        quarter: addressVal.quarter ?? null,
         city: addressVal.city,
-        countryCode: addressVal.countryCode,
+        countryCode: addressVal.countryCode ?? null,
         landmark: addressVal.landmark ?? null,
         coordinates: addressVal.coordinates ?? null,
       },
