@@ -1,187 +1,166 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PrimeSelect from 'primevue/select'
 import PrimeButton from 'primevue/button'
-import PrimeCard from 'primevue/card'
 import PrimeTag from 'primevue/tag'
-
-// Absolute Imports - Clean Architecture Presentation Layer
-import { useMinistryStore } from '@/app/features/ministry/presentation/stores/ministry-store'
-import { MinistryContact } from '@/app/features/ministry/domain/entities/ministry-contact'
+import { useMinistryIndex } from '@/app/features/ministry/presentation/composables/use-ministry-index'
 
 const { t } = useI18n()
-const store = useMinistryStore()
 
-// --- State for UX Controls ---
-const sortBy = ref<'name' | 'quarter' | 'type'>('name')
-const groupBy = ref<'none' | 'quarter' | 'type'>('none')
+/**
+ * Senior Architecture Note:
+ * All fetching, sorting, and grouping logic is encapsulated in the composable.
+ * This keeps the View 'dumb' and focused on the Flat UI layout.
+ */
+const {
+  groupedContacts,
+  sortOption,
+  groupOption,
+  sortOptions,
+  groupOptions,
+  isLoading,
+  fetchContacts,
+} = useMinistryIndex()
 
-// --- Sorting & Grouping Options (Localized) ---
-const sortOptions = [
-  { label: t('features.ministry.contacts.list.sort.name'), value: 'name' },
-  { label: t('features.ministry.contacts.list.sort.quarter'), value: 'quarter' },
-  { label: t('features.ministry.contacts.list.sort.type'), value: 'type' },
-]
-
-const groupOptions = [
-  { label: t('features.ministry.contacts.list.group.none'), value: 'none' },
-  { label: t('features.ministry.contacts.list.group.quarter'), value: 'quarter' },
-  { label: t('features.ministry.contacts.list.group.type'), value: 'type' },
-]
-
-// --- Computed Logic: The "Clean" Transformation ---
-const processedContacts = computed(() => {
-  const list = [...store.contacts]
-
-  // 1. Handle Sorting
-  list.sort((a, b) => {
-    if (sortBy.value === 'name') return a.name.localeCompare(b.name)
-    if (sortBy.value === 'quarter')
-      return (a.address.quarter || '').localeCompare(b.address.quarter || '')
-    if (sortBy.value === 'type') return a.type.localeCompare(b.type)
-    return 0
-  })
-
-  // 2. Handle Grouping
-  if (groupBy.value === 'none') return { all: list }
-
-  return list.reduce(
-    (groups, contact) => {
-      const key =
-        groupBy.value === 'quarter'
-          ? contact.address.quarter || t('shared.placeholders.unknown')
-          : t(`features.ministry.contacts.types.${contact.type}`)
-
-      if (!groups[key]) groups[key] = []
-      groups[key].push(contact)
-      return groups
-    },
-    {} as Record<string, MinistryContact[]>,
-  )
+onMounted(async () => {
+  await fetchContacts()
 })
-
-const getSeverity = (type: string) => {
-  switch (type) {
-    case 'bible_study':
-      return 'success'
-    case 'return_visit':
-      return 'info'
-    case 'do_not_visit':
-      return 'danger'
-    default:
-      return 'secondary'
-  }
-}
 </script>
 
 <template>
-  <div class="ministry-list-view p-6 max-w-7xl mx-auto animate-fade-in">
-    <header class="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
-      <div>
-        <h1 class="text-4xl font-black text-slate-900 tracking-tight">
-          {{ t('features.ministry.contacts.list.title') }}
+  <div class="index-view p-6 flex flex-col gap-6 animate-fade-in">
+    <header
+      class="flex flex-wrap items-center justify-between gap-4 p-4 border rounded-lg border-surface"
+    >
+      <div class="flex flex-col gap-1">
+        <h1 class="text-2xl font-bold text-surface-900 leading-none">
+          {{ t('features.ministry.contacts.index.title') }}
         </h1>
-        <p class="text-slate-500 font-medium">
-          {{ t('features.ministry.contacts.list.subtitle') }}
+        <p class="text-surface-500 text-sm">
+          {{ t('features.ministry.contacts.index.subtitle') }}
         </p>
       </div>
 
-      <div
-        class="flex flex-wrap items-center gap-3 bg-white p-2 rounded-2xl shadow-sm border border-slate-100"
-      >
+      <div class="flex items-center gap-3">
         <PrimeSelect
-          v-model="sortBy"
-          :options="sortOptions"
-          optionLabel="label"
-          optionValue="value"
-          class="w-48 border-none ring-0 shadow-none"
-          :placeholder="t('shared.placeholders.sort')"
-        />
-        <div class="h-6 w-px bg-slate-200"></div>
-        <PrimeSelect
-          v-model="groupBy"
+          v-model="groupOption"
           :options="groupOptions"
           optionLabel="label"
           optionValue="value"
-          class="w-48 border-none ring-0 shadow-none"
-          :placeholder="t('shared.placeholders.group')"
+          :placeholder="t('shared.placeholders.group_by')"
+          class="w-48"
         />
+        <PrimeSelect
+          v-model="sortOption"
+          :options="sortOptions"
+          optionLabel="label"
+          optionValue="value"
+          :placeholder="t('shared.placeholders.sort_by')"
+          class="w-48"
+        />
+        <PrimeButton icon="pi pi-plus" :label="t('shared.actions.create')" severity="primary" />
       </div>
     </header>
 
-    <div v-for="(group, key) in processedContacts" :key="key" class="mb-12">
-      <h3
-        v-if="groupBy !== 'none'"
-        class="text-sm font-bold uppercase tracking-widest text-slate-400 mb-6 flex items-center gap-4"
-      >
-        {{ key }}
-        <div class="h-px flex-1 bg-slate-100"></div>
-      </h3>
+    <div v-if="isLoading" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div
+        v-for="i in 6"
+        :key="i"
+        class="h-40 border border-surface rounded-lg animate-pulse bg-surface-50"
+      />
+    </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-        <PrimeCard
-          v-for="contact in group"
-          :key="contact.id"
-          class="group hover:shadow-2xl transition-all duration-300 border border-slate-100 rounded-2xl cursor-pointer"
-        >
-          <template #content>
-            <div class="flex flex-col h-full">
-              <div class="flex justify-between items-start mb-4">
+    <main v-else-if="Object.keys(groupedContacts).length > 0" class="flex flex-col gap-8">
+      <section
+        v-for="(contacts, groupName) in groupedContacts"
+        :key="groupName"
+        class="flex flex-col gap-4"
+      >
+        <div class="flex items-center gap-4">
+          <span
+            class="text-xs font-black uppercase tracking-widest text-surface-400 whitespace-nowrap"
+          >
+            {{ groupName }}
+          </span>
+          <div class="h-px w-full bg-surface-200" />
+          <PrimeTag :value="contacts.length" severity="secondary" variant="outline" />
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          <div
+            v-for="contact in contacts"
+            :key="contact.id"
+            class="p-5 border border-surface rounded-lg flex flex-col justify-between hover:border-primary transition-colors cursor-pointer group"
+          >
+            <div>
+              <div class="flex justify-between items-start mb-2">
+                <h3
+                  class="font-bold text-lg text-surface-900 group-hover:text-primary transition-colors"
+                >
+                  {{ contact.name }}
+                </h3>
                 <PrimeTag
                   :value="t(`features.ministry.contacts.types.${contact.type}`)"
-                  :severity="getSeverity(contact.type)"
-                  class="text-[10px] uppercase font-bold"
+                  severity="info"
                 />
-                <span class="text-xs font-mono text-slate-400">#{{ contact.id.slice(0, 4) }}</span>
               </div>
 
-              <h4
-                class="text-xl font-bold text-slate-800 group-hover:text-primary transition-colors mb-1"
-              >
-                {{ contact.name }}
-              </h4>
-
-              <div class="flex items-center gap-2 text-slate-500 text-sm mb-4">
-                <i class="pi pi-map-marker text-xs"></i>
-                <span>{{ contact.address.quarter }}, {{ contact.address.street }}</span>
+              <div class="flex items-center gap-2 text-sm text-surface-600 mb-1">
+                <i class="pi pi-map-marker text-xs" />
+                <span>{{ contact.address.street }}</span>
               </div>
-
-              <div class="mt-auto pt-4 border-t border-slate-50 flex justify-between items-center">
-                <div class="flex -space-x-2">
-                  <div
-                    v-for="i in contact.priority"
-                    :key="i"
-                    class="w-2 h-2 rounded-full bg-amber-400 border border-white"
-                  ></div>
-                </div>
-                <PrimeButton icon="pi pi-arrow-right" variant="text" rounded severity="secondary" />
+              <div class="text-xs text-surface-400 italic">
+                {{ contact.address.quarter }}
               </div>
             </div>
-          </template>
-        </PrimeCard>
-      </div>
+
+            <div
+              class="mt-4 pt-4 border-t border-surface flex items-center justify-between text-xs text-surface-500 font-medium"
+            >
+              <span>{{ contact.phones[0]?.number ?? t('shared.placeholders.no_phone') }}</span>
+              <div class="flex gap-2">
+                <PrimeButton icon="pi pi-pencil" variant="text" size="small" severity="secondary" />
+                <PrimeButton icon="pi pi-trash" variant="text" size="small" severity="danger" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div
+      v-else
+      class="flex flex-col items-center justify-center py-20 border border-dashed border-surface rounded-2xl"
+    >
+      <i class="pi pi-users text-5xl text-surface-300 mb-4" />
+      <h3 class="text-xl font-bold text-surface-900">
+        {{ t('shared.notifications.no_data_title') }}
+      </h3>
+      <p class="text-surface-500">{{ t('shared.notifications.no_data_description') }}</p>
+      <PrimeButton
+        :label="t('shared.actions.create')"
+        class="mt-6"
+        outlined
+        @click="fetchContacts"
+      />
     </div>
   </div>
 </template>
 
 <style scoped>
 .animate-fade-in {
-  animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: fadeIn 0.4s ease-out;
 }
 
-@keyframes slideUp {
+@keyframes fadeIn {
   from {
     opacity: 0;
-    transform: translateY(30px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
   }
-}
-
-:deep(.p-card-body) {
-  padding: 1.5rem;
 }
 </style>
