@@ -15,7 +15,7 @@ export interface AddressProps {
   landmark?: string
   city: string
   province?: string
-  countryCode: string // ISO 3166-1 alpha-2
+  countryCode?: string // ISO 3166-1 alpha-2
   coordinates?: {
     lat: number
     lng: number
@@ -32,7 +32,7 @@ export class Address {
 
   private validate(props: AddressProps): void {
     if (!props.city) throw new DomainError('errors.address.city_required')
-    if (!props.countryCode) throw new DomainError('errors.address.country_required')
+    // if (!props.countryCode) throw new DomainError('errors.address.country_required')
 
     // To be "reachable," we need at least one local identifier.
     const hasIdentifier = props.street || props.quarter || props.landmark
