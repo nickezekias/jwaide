@@ -63,17 +63,39 @@ export class MinistryMapper {
    * @returns A clean object compatible with Firestore.
    */
   static toPersistence(entity: MinistryContact): any {
-    // Senior Note: We leverage the Entity's toDTO() to get a flat representation.
-    // This maintains the Law of Demeter; the Mapper doesn't need to know VO internals.
-    const dto = entity.toDTO()
+    const address = entity.address.toValue()
 
     return {
-      ...dto,
-      // Firestore specifically optimizes for the 'Timestamp' type for sorting/queries.
-      // We override the JS Dates from the DTO with Firestore Timestamps.
-      createdAt: Timestamp.fromDate(dto.createdAt),
-      // We always stamp the current time on persistence for updatedAt
-      updatedAt: Timestamp.fromDate(new Date()),
+      id: entity.id,
+      name: entity.name,
+      type: entity.type,
+      priority: entity.priority,
+      // Explicit handling for Firestore for undefined objects
+      gender: entity.gender ?? null,
+      age: entity.age ?? null,
+      // if notes is empty string, store as null
+      notes: entity.notes && entity.notes.trim() !== '' ? entity.notes : null,
+
+      // Map Value Objects using their pure toValue()
+      address: {
+        street: address.street,
+        quarter: address.quarter,
+        city: address.city,
+        landmark: address.landmark ?? null,
+        countryCode: address.countryCode,
+        coordinates: address.coordinates ?? null,
+      },
+      // Map Arrays
+      phones: entity.phones.map((p) => {
+        const val = p.toValue()
+        return {
+          countryCode: val.countryCode,
+          number: val.number,
+        }
+      }),
+
+      createdAt: Timestamp.fromDate(entity.createdAt),
+      updatedAt: Timestamp.fromDate(new Date()), // Always stamp the write time
     }
   }
 }
