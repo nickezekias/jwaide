@@ -1,101 +1,99 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-// src/app/features/ministry/data/mappers/ministry-mapper.ts
-
 import { MinistryContact } from '@/app/features/ministry/domain/entities/ministry-contact'
 import { Address } from '@/app/shared/domain/value-objects/address'
-import { PhoneNumber, type PhoneNumberProps } from '@/app/shared/domain/value-objects/phone-number'
+import { PhoneNumber } from '@/app/shared/domain/value-objects/phone-number'
 import { Timestamp } from 'firebase/firestore'
 
 /**
  * MinistryMapper
- * * In Clean Architecture, the Mapper lives in the Data layer. It prevents
- * Infrastructure concerns (like Firestore's 'Timestamp' or raw JSON)
- * from leaking into our pure Domain business logic.
+ * * Bridges the gap between Firestore's flat/Timestamp-based structure
+ * and our rich, validated Domain Entities.
  */
 export class MinistryMapper {
   /**
    * Transforms raw Firestore document data into a MinistryContact Entity.
-   * * @param raw - The plain object returned from Firestore.
-   * @returns A fully validated MinistryContact Entity.
+   * Handles "Reconstitution" (loading existing data).
    */
   static toDomain(raw: any): MinistryContact {
-    // 1. Reconstitute the Address Value Object
-    // We use optional chaining and fallbacks to ensure the constructor doesn't fail
+    // 1. Reconstitute Address VO
     const address = new Address({
-      street: raw.address?.street || '',
-      quarter: raw.address?.quarter || '', // Mapping the main DB attribute
-      landmark: raw.address?.landmark || '',
-      city: raw.address?.city || 'Port-Gentil', // Defaulting based on local context
-      countryCode: raw.address?.countryCode || 'GA',
-      coordinates: raw.address?.coordinates,
+      street: raw.address?.street ?? '',
+      quarter: raw.address?.quarter ?? '',
+      landmark: raw.address?.landmark ?? undefined, // Convert null back to undefined for the Domain
+      city: raw.address?.city ?? '',
+      countryCode: raw.address?.countryCode ?? '',
+      coordinates: raw.address?.coordinates ?? undefined,
     })
 
     // 2. Map the phones array
-    // Firestore stores: [{ countryCode: '241', number: '77...' }]
-    // Domain expects: PhoneNumber[]
     const phones = Array.isArray(raw.phones)
-      ? raw.phones.map((p: PhoneNumberProps) => new PhoneNumber(p))
+      ? raw.phones.map(
+          (p: any) =>
+            new PhoneNumber({
+              countryCode: p.countryCode,
+              number: p.number,
+            }),
+        )
       : []
 
-    // 3. Return the rich Entity
+    // 3. Construct Entity
+    // We pass undefined for missing dates so BaseEntity can generate them if needed.
     return new MinistryContact({
       id: raw.id,
-      name: raw.name || '',
-      gender: raw.gender,
-      age: raw.age,
+      name: raw.name ?? '',
+      gender: raw.gender ?? undefined,
+      age: raw.age ?? undefined,
       type: raw.type,
       priority: typeof raw.priority === 'number' ? raw.priority : 3,
-      notes: raw.notes || '',
+      notes: raw.notes ?? undefined,
       address,
       phones,
-      /** * Senior Fix: Hydration via BaseEntity constructor.
-       * We pass 'undefined' if the timestamp is missing so the BaseEntity
-       * can use its '?? new Date()' logic. This keeps the Domain in control.
-       */
       createdAt: raw.createdAt instanceof Timestamp ? raw.createdAt.toDate() : undefined,
       updatedAt: raw.updatedAt instanceof Timestamp ? raw.updatedAt.toDate() : undefined,
     })
   }
 
   /**
-   * Transforms a Domain Entity back into a plain object for Firestore storage.
-   * * @param entity - The MinistryContact instance to persist.
-   * @returns A clean object compatible with Firestore.
+   * Transforms a Domain Entity into a plain object for Firestore.
+   * Strictly avoids 'undefined' to prevent Firestore SDK crashes.
    */
   static toPersistence(entity: MinistryContact): any {
-    const address = entity.address.toValue()
+    // We interact with the Entity and its VOs directly (Respecting Law of Demeter via delegation)
+    const addressVal = entity.address.toValue()
 
     return {
       id: entity.id,
       name: entity.name,
       type: entity.type,
       priority: entity.priority,
-      // Explicit handling for Firestore for undefined objects
+
+      // Explicitly nullify optional fields for Firestore query consistency
       gender: entity.gender ?? null,
       age: entity.age ?? null,
-      // if notes is empty string, store as null
       notes: entity.notes && entity.notes.trim() !== '' ? entity.notes : null,
 
-      // Map Value Objects using their pure toValue()
+      // Address Mapping (Delegated to toValue() result)
       address: {
-        street: address.street,
-        quarter: address.quarter,
-        city: address.city,
-        landmark: address.landmark ?? null,
-        countryCode: address.countryCode,
-        coordinates: address.coordinates ?? null,
+        street: addressVal.street,
+        quarter: addressVal.quarter,
+        city: addressVal.city,
+        countryCode: addressVal.countryCode,
+        landmark: addressVal.landmark ?? null,
+        coordinates: addressVal.coordinates ?? null,
       },
-      // Map Arrays
-      phones: entity.phones.map((p) => {
-        const val = p.toValue()
+
+      // Array Mapping
+      phones: entity.phones.map((phone) => {
+        const p = phone.toValue()
         return {
-          countryCode: val.countryCode,
-          number: val.number,
+          countryCode: p.countryCode,
+          number: p.number,
         }
       }),
 
+      // Infrastructure Types: JS Date -> Firestore Timestamp
       createdAt: Timestamp.fromDate(entity.createdAt),
-      updatedAt: Timestamp.fromDate(new Date()), // Always stamp the write time
+      updatedAt: Timestamp.fromDate(new Date()), // Metadata: Stamp current write time
     }
   }
 }

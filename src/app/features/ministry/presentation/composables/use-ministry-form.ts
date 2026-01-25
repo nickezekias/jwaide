@@ -59,7 +59,7 @@ export const useMinistryForm = (existingContact?: MinistryContact) => {
       // We reconstruct the VOs here so the Entity remains valid
       const address = new Address({
         ...validatedData.address,
-        countryCode: 'GA', // Default for your context
+        countryCode: '',
       })
 
       const contactEntity = new MinistryContact({
