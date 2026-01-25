@@ -1,11 +1,11 @@
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useMinistryStore } from '@/app/features/ministry/presentation/stores/ministry-store'
+import { useContactStore } from '@/app/features/ministry/presentation/stores/contact-store'
 import type { MinistryContact } from '@/app/features/ministry/domain/entities/ministry-contact'
 
-export function useMinistryIndex() {
+export function useIndex() {
   const { t } = useI18n()
-  const store = useMinistryStore()
+  const store = useContactStore()
 
   const isLoading = ref(false)
   const groupOption = ref<'address.quarter' | 'type'>('address.quarter')

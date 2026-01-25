@@ -17,7 +17,7 @@ import {
  * It delegates all business logic to Use Cases, acting as a clean
  * state container for the PrimeVue presentation layer.
  */
-export const useMinistryStore = defineStore('ministry', () => {
+export const useContactStore = defineStore('ministry', () => {
   // --- State ---
   // Using shallowRef to preserve Class Identity and avoid Proxy overhead
   const contacts = shallowRef<MinistryContact[]>([])

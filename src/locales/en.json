@@ -6,21 +6,32 @@
       "edit": "Edit",
       "delete": "Delete",
       "confirm": "Confirm",
-      "back": "Back"
+      "back": "Back",
+      "create": "Create Contact"
     },
     "notifications": {
       "error_title": "Validation Error",
       "success_title": "Success",
       "check_fields": "Please check the highlighted fields and try again.",
-      "unexpected_error": "An unexpected system error occurred."
+      "unexpected_error": "An unexpected system error occurred.",
+      "no_data_title": "No contacts found",
+      "no_data_description": "Start building your ministry records by adding your first contact."
     },
     "placeholders": {
-      "select": "Select an option"
+      "select": "Select an option",
+      "sort_by": "Sort by...",
+      "group_by": "Group by...",
+      "no_phone": "No phone recorded",
+      "none": "None"
     }
   },
   "features": {
     "ministry": {
       "contacts": {
+        "index": {
+          "title": "Ministry Contacts",
+          "subtitle": "Manage and track your return visits and studies."
+        },
         "form": {
           "sections": {
             "identity": "Identity",
@@ -37,9 +48,16 @@
               "error_required": "Please select a contact status.",
               "error_invalid": "The selected status is not valid."
             },
+            "priority": {
+              "label": "Priority Level"
+            },
             "street": {
               "label": "Street Address",
               "error_required": "Street address is mandatory."
+            },
+            "quarter": {
+              "label": "Quarter / Neighborhood",
+              "error_required": "Please provide the quarter."
             },
             "city": {
               "label": "City",

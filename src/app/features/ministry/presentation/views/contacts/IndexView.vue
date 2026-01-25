@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import PrimeSelect from 'primevue/select'
 import PrimeButton from 'primevue/button'
 import PrimeTag from 'primevue/tag'
-import { useMinistryIndex } from '@/app/features/ministry/presentation/composables/use-ministry-index'
+import { useIndex } from '@/app/features/ministry/presentation/composables/contacts/use-index'
 
 const { t } = useI18n()
 
@@ -21,7 +21,7 @@ const {
   groupOptions,
   isLoading,
   fetchContacts,
-} = useMinistryIndex()
+} = useIndex()
 
 onMounted(async () => {
   await fetchContacts()

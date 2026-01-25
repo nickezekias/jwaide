@@ -7,13 +7,13 @@ import { useToast } from 'primevue/usetoast'
 // Absolute Imports
 import { MinistryContact } from '@/app/features/ministry/domain/entities/ministry-contact'
 import { MINISTRY_FORM_CONFIG } from '@/app/features/ministry/presentation/constants/ministry-form-config'
-import { useMinistryStore } from '@/app/features/ministry/presentation/stores/ministry-store'
+import { useContactStore } from '@/app/features/ministry/presentation/stores/contact-store'
 import { Address } from '@/app/shared/domain/value-objects/address'
 
-export const useMinistryForm = (existingContact?: MinistryContact) => {
+export const useForm = (existingContact?: MinistryContact) => {
   const { t } = useI18n()
   const toast = useToast()
-  const store = useMinistryStore()
+  const store = useContactStore()
 
   // We use the store's loading state to keep the UI in sync
   const isLoading = ref(false)

@@ -4,7 +4,7 @@ import PrimeButton from 'primevue/button'
 
 // Absolute Imports - Clean Architecture Presentation Layer
 import NikkFormBuilder from '@/app/shared/presentation/components/form-builder/NikkFormBuilder.vue'
-import { useMinistryForm } from '@/app/features/ministry/presentation/composables/use-ministry-form'
+import { useForm } from '@/app/features/ministry/presentation/composables/contacts/use-form'
 
 const { t } = useI18n()
 
@@ -17,7 +17,7 @@ const emit = defineEmits<{
  * Senior Architecture Note:
  * Composable manages business logic; component manages the flat UI layout.
  */
-const { ministrySchema, initialValues, formSections, isLoading, handleSave } = useMinistryForm()
+const { ministrySchema, initialValues, formSections, isLoading, handleSave } = useForm()
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const onSubmit = async (payload: any) => {
