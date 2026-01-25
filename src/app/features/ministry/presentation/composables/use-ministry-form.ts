@@ -7,7 +7,7 @@ import { useToast } from 'primevue/usetoast'
 // Absolute Imports
 import { MinistryContact } from '@/app/features/ministry/domain/entities/ministry-contact'
 import { MINISTRY_FORM_CONFIG } from '@/app/features/ministry/presentation/constants/ministry-form-config'
-import { useMinistryStore } from '@/app/features/ministry/presentation/store/ministry-store'
+import { useMinistryStore } from '@/app/features/ministry/presentation/stores/ministry-store'
 import { Address } from '@/app/shared/domain/value-objects/address'
 
 export const useMinistryForm = (existingContact?: MinistryContact) => {
