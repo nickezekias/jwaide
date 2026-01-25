@@ -17,10 +17,21 @@ const router = createRouter({
           path: 'ministry',
           children: [
             {
-              path: 'contacts/create',
-              name: 'ministry.contacts.create',
-              component: () =>
-                import('@/app/features/ministry/presentation/views/MinistryContactForm.vue'),
+              path: 'contacts',
+              children: [
+                {
+                  path: '',
+                  name: 'ministry.contacts.index',
+                  component: () =>
+                    import('@/app/features/ministry/presentation/views/contacts/IndexView.vue'),
+                },
+                {
+                  path: 'create',
+                  name: 'ministry.contacts.create',
+                  component: () =>
+                    import('@/app/features/ministry/presentation/views/MinistryContactForm.vue'),
+                },
+              ],
             },
           ],
         },
