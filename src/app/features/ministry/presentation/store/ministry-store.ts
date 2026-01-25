@@ -24,9 +24,6 @@ export const useMinistryStore = defineStore('ministry', () => {
   const loading = ref<boolean>(false)
   const error = ref<string | null>(null)
 
-  // --- Getters ---
-  const urgentContacts = computed(() => contacts.value.filter((c) => c.isUrgent()))
-
   /**
    * Helper to find a specific contact in the local state.
    */
@@ -103,7 +100,6 @@ export const useMinistryStore = defineStore('ministry', () => {
     contacts,
     loading,
     error,
-    urgentContacts,
     getContactById,
     fetchContacts,
     saveContact,
