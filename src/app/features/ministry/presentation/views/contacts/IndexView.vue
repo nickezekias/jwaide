@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import PrimeSelect from 'primevue/select'
 import PrimeButton from 'primevue/button'
 import PrimeTag from 'primevue/tag'
 import { useIndex } from '@/app/features/ministry/presentation/composables/contacts/use-index'
+import NikkSelect from '@/components/forms/NikkSelect.vue'
 
 const { t } = useI18n()
 
@@ -29,39 +29,48 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="index-view p-6 flex flex-col gap-6 animate-fade-in">
-    <header
-      class="flex flex-wrap items-center justify-between gap-4 p-4 border rounded-lg border-surface"
-    >
-      <div class="flex flex-col gap-1">
-        <h1 class="text-2xl font-bold text-surface-900 leading-none">
-          {{ t('features.ministry.contacts.index.title') }}
-        </h1>
-        <p class="text-surface-500 text-sm">
-          {{ t('features.ministry.contacts.index.subtitle') }}
-        </p>
-      </div>
+  <div class="index-view p-4 md:p-12 flex flex-col gap-6 animate-fade-in">
+    <PrimeToolbar class="mb-6 surface-0 border-none p-0 bg-transparent">
+      <template #start>
+        <div class="flex flex-col gap-1">
+          <h1 class="text-lg md:text-2xl font-bold leading-none">
+            {{ t('features.ministry.contacts.index.title') }}
+          </h1>
+          <p class="text-sm">
+            {{ t('features.ministry.contacts.index.subtitle') }}
+          </p>
+        </div>
+      </template>
 
-      <div class="flex items-center gap-3">
-        <PrimeSelect
-          v-model="groupOption"
-          :options="groupOptions"
-          optionLabel="label"
-          optionValue="value"
-          :placeholder="t('shared.placeholders.group_by')"
-          class="w-48"
-        />
-        <PrimeSelect
-          v-model="sortOption"
-          :options="sortOptions"
-          optionLabel="label"
-          optionValue="value"
-          :placeholder="t('shared.placeholders.sort_by')"
-          class="w-48"
-        />
-        <PrimeButton icon="pi pi-plus" :label="t('shared.actions.create')" severity="primary" />
-      </div>
-    </header>
+      <template #end>
+        <div class="flex items-center gap-3">
+          <NikkSelect
+            v-model="groupOption"
+            id="groupingSelect"
+            :options="groupOptions"
+            tLabel="labels.groupBy"
+            optionLabel="label"
+            optionValue="value"
+            size="small"
+            class="w-36!"
+          />
+
+          <NikkSelect
+            v-model="sortOption"
+            id="sortingSelect"
+            :options="sortOptions"
+            tLabel="labels.sortBy"
+            optionLabel="label"
+            optionValue="value"
+            size="small"
+            class="w-36!"
+          >
+          </NikkSelect>
+
+          <PrimeButton size="small" icon="pi pi-plus" severity="primary" />
+        </div>
+      </template>
+    </PrimeToolbar>
 
     <div v-if="isLoading" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       <div
@@ -96,7 +105,7 @@ onMounted(async () => {
             <div>
               <div class="flex justify-between items-start mb-2">
                 <h3
-                  class="font-bold text-lg text-surface-900 group-hover:text-primary transition-colors"
+                  class="font-bold text-lg text-primary group-hover:text-primary transition-colors"
                 >
                   {{ contact.name }}
                 </h3>
@@ -106,13 +115,13 @@ onMounted(async () => {
                 />
               </div>
 
-              <div class="flex items-center gap-2 text-sm text-surface-600 mb-1">
+              <div class="flex items-center gap-2 text-secondary mb-1">
                 <i class="pi pi-map-marker text-xs" />
-                <span>{{ contact.address.street }}</span>
+                <span>{{ contact.address.quarter || 'NA' }}</span>
               </div>
-              <div class="text-xs text-surface-400 italic">
-                {{ contact.address.quarter }}
-              </div>
+              <!-- <div class="text-xs text-surface-400 italic">
+                {{ contact.address.street }}
+              </div> -->
             </div>
 
             <div
