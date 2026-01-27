@@ -83,5 +83,14 @@
         }
       }
     }
+  },
+
+  "labels": {
+    "dashboard": "Dashboard",
+    "contacts": "Contacts",
+    "groupBy": "Group By",
+    "home": "Home",
+    "sortBy": "Sort By",
+    "visits": "Visits"
   }
 }

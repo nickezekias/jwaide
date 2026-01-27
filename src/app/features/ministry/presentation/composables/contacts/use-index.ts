@@ -30,7 +30,6 @@ export function useIndex() {
     isLoading.value = true
     try {
       await store.fetchContacts() // Triggers the Use Case -> Repository flow
-      console.log('CONTACTS', store.contacts)
     } finally {
       isLoading.value = false
     }
