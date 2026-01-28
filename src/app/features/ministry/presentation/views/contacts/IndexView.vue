@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PrimeButton from 'primevue/button'
 import PrimeTag from 'primevue/tag'
 import { useIndex } from '@/app/features/ministry/presentation/composables/contacts/use-index'
+import { MinistryContact } from '@/app/features/ministry/domain/entities/ministry-contact'
+
 import NikkSelect from '@/components/forms/NikkSelect.vue'
+import EditContactDrawer from '@/app/features/ministry/presentation/components/EditContactDrawer.vue'
 
 const { t } = useI18n()
 
@@ -22,6 +25,25 @@ const {
   isLoading,
   fetchContacts,
 } = useIndex()
+
+const isDrawerVisible = ref(false)
+const selectedContact = ref<MinistryContact | null>(null)
+
+/**
+ * ➕ Create Mode: Reset the selection and open drawer
+ */
+const openCreateDrawer = () => {
+  selectedContact.value = null
+  isDrawerVisible.value = true
+}
+
+/**
+ * 📝 Edit Mode: Pass the row data to the selection and open drawer
+ */
+const openEditDrawer = (contact: MinistryContact) => {
+  selectedContact.value = contact
+  isDrawerVisible.value = true
+}
 
 onMounted(async () => {
   await fetchContacts()
@@ -67,7 +89,12 @@ onMounted(async () => {
           >
           </NikkSelect>
 
-          <PrimeButton size="small" icon="pi pi-plus" severity="primary" />
+          <PrimeButton
+            @click="openCreateDrawer"
+            size="small"
+            icon="pi pi-plus"
+            severity="primary"
+          />
         </div>
       </template>
     </PrimeToolbar>
@@ -129,7 +156,13 @@ onMounted(async () => {
             >
               <span>{{ contact.phones[0]?.number ?? t('shared.placeholders.no_phone') }}</span>
               <div class="flex gap-2">
-                <PrimeButton icon="pi pi-pencil" variant="text" size="small" severity="secondary" />
+                <PrimeButton
+                  @click="openEditDrawer(contact)"
+                  icon="pi pi-pencil"
+                  variant="text"
+                  size="small"
+                  severity="secondary"
+                />
                 <PrimeButton icon="pi pi-trash" variant="text" size="small" severity="danger" />
               </div>
             </div>
@@ -154,6 +187,8 @@ onMounted(async () => {
         @click="fetchContacts"
       />
     </div>
+
+    <EditContactDrawer v-model:visible="isDrawerVisible" :contact="selectedContact" />
   </div>
 </template>
 
