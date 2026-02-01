@@ -10,13 +10,15 @@ import { MinistryContact } from '@/app/features/ministry/domain/entities/ministr
 import { MINISTRY_FORM_CONFIG } from '@/app/features/ministry/presentation/constants/ministry-form-config'
 import { useContactStore } from '@/app/features/ministry/presentation/stores/contact-store'
 import { Address } from '@/app/shared/domain/value-objects/address'
+import { MinistryMapper } from '../../../data/mappers/ministry-mapper'
 
-export const useForm = (existingContact?: MinistryContact) => {
+export const useForm = (existingContactGetter: () => MinistryContact | null | undefined) => {
+  const existingContact = computed(() => existingContactGetter())
   console.log('IS EXISTING CONTACT', existingContact)
   const { t } = useI18n()
   const toast = useToast()
   const store = useContactStore()
-  const isEditMode = computed(() => !!existingContact)
+  const isEditMode = computed(() => !!existingContact.value)
 
   // We use the store's loading state to keep the UI in sync
   const isLoading = ref(false)
@@ -40,20 +42,20 @@ export const useForm = (existingContact?: MinistryContact) => {
     notes: zod.string().optional(),
   })
 
-  console.log('EXISTING CONTACT§', existingContact)
+  const mapToForm = (contact?: MinistryContact | null) => ({
+    name: contact?.name ?? '',
+    type: contact?.type ?? '',
+    address: {
+      street: contact?.address?.street ?? '',
+      city: contact?.address?.city ?? '',
+      quarter: contact?.address?.quarter ?? '',
+      landmark: contact?.address?.landmark ?? '',
+    },
+    notes: contact?.notes ?? '',
+  })
 
   // Set initial values based on whether we are editing or creating
-  const initialValues = ref({
-    name: existingContact?.name ?? '',
-    type: existingContact?.type ?? '',
-    address: {
-      street: existingContact?.address?.street ?? '',
-      city: existingContact?.address?.city ?? '',
-      quarter: existingContact?.address?.quarter ?? '',
-      landmark: existingContact?.address?.landmark ?? '',
-    },
-    notes: existingContact?.notes ?? '',
-  })
+  const initialValues = ref(mapToForm(existingContact.value))
 
   /**
    * 🔄 Reactivity Guard
@@ -62,20 +64,9 @@ export const useForm = (existingContact?: MinistryContact) => {
   watch(
     () => existingContact,
     (newContact) => {
-      console.log('WATCHER TRIGGERED - NEW CONTACT:', newContact)
-      initialValues.value = {
-        name: newContact?.name ?? '',
-        type: newContact?.type ?? '',
-        address: {
-          street: newContact?.address.street ?? '',
-          city: newContact?.address.city ?? '',
-          quarter: newContact?.address.quarter ?? '',
-          landmark: newContact?.address.landmark ?? '',
-        },
-        notes: newContact?.notes ?? '',
-      }
+      initialValues.value = mapToForm(newContact.value)
     },
-    { deep: true },
+    { deep: true, immediate: true },
   )
 
   /**
@@ -92,18 +83,18 @@ export const useForm = (existingContact?: MinistryContact) => {
       // 2. Map DTO to Entity/Value Objects
       const address = new Address({
         ...validatedData.address,
-        countryCode: existingContact?.address.countryCode ?? '',
+        countryCode: existingContact.value?.address.countryCode ?? '',
       })
 
       const contactEntity = new MinistryContact({
-        id: existingContact?.id ?? crypto.randomUUID(),
+        id: existingContact.value?.id ?? crypto.randomUUID(),
         name: validatedData.name,
         type: validatedData.type as any,
         address: address,
-        priority: existingContact?.priority ?? 3,
-        phones: existingContact?.phones ?? [],
+        priority: existingContact.value?.priority ?? 3,
+        phones: existingContact.value?.phones ?? [],
         notes: validatedData.notes,
-        createdAt: existingContact?.createdAt ?? new Date(),
+        createdAt: existingContact.value?.createdAt ?? new Date(),
         updatedAt: new Date(), // Always refresh on save
       })
 

@@ -25,9 +25,7 @@ const { t } = useI18n()
  * The 'contact' prop is passed to useForm. The composable's internal watcher
  * will handle resetting initialValues if the prop changes while the drawer is open.
  */
-const { resolver, initialValues, onSubmit, isLoading, isEditMode } = useForm(
-  props.contact ?? undefined,
-)
+const { resolver, initialValues, onSubmit, isLoading, isEditMode } = useForm(() => props.contact)
 
 // Responsive positioning for Native Feel
 const drawerPosition = ref(window.innerWidth < 768 ? 'bottom' : 'right')
@@ -54,7 +52,7 @@ const onFormSubmit = async (params: any) => {
     v-model:visible="visible"
     :position="drawerPosition"
     header=" "
-    class="!w-full md:!w-[500px] !h-[92vh] md:!h-full rounded-t-3xl md:rounded-t-none border-none shadow-2xl transition-all duration-300"
+    class="w-full! md:w-125! h-[92vh]! md:h-full! rounded-t-3xl md:rounded-t-none border-none shadow-2xl transition-all duration-300"
   >
     <template #header>
       <div class="flex flex-col gap-1">
