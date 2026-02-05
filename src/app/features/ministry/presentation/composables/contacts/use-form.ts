@@ -26,47 +26,65 @@ export const useForm = (existingContactGetter: () => MinistryContact | null | un
   const VALID_TYPES = Object.values(MinistryContact.TYPES)
 
   const contactSchema = zod.object({
-    name: zod.string().trim().min(1, t('ministry.errors.name_required')),
+    name: zod.string().trim().min(1, t('features.ministry.contacts.form.errors.name_required')),
     type: zod
       .string()
-      .min(1, t('ministry.errors.type_required'))
+      .min(1, t('features.ministry.contacts.form.errors.type_required'))
       .refine((val) => VALID_TYPES.includes(val as any), {
-        message: t('ministry.errors.type_invalid'),
+        message: t('features.ministry.contacts.form.errors.type_invalid'),
       }),
-    address: zod.object({
-      street: zod.string().trim().min(1, t('ministry.errors.street_required')),
-      city: zod.string().trim().min(1, t('ministry.errors.city_required')),
-      quarter: zod.string().trim().min(1, t('ministry.errors.quarter_required')), // Added per drawer requirements
-      landmark: zod.string().optional(),
-    }),
+    // address: zod.object({
+    /* street: zod
+        .string()
+        .trim()
+        .min(1, t('features.ministry.contacts.form.errors.street_required')), */
+    /* city: zod.string().trim().min(1, t('features.ministry.contacts.form.errors.city_required')),
+      quarter: zod
+        .string()
+        .trim()
+        .min(1, t('features.ministry.contacts.form.errors.quarter_required')), // Added per drawer requirements
+      landmark: zod.string().optional(), */
+    // }),
+    'address.city': zod
+      .string()
+      .trim()
+      .min(1, t('features.ministry.contacts.form.errors.city_required')),
+    'address.quarter': zod
+      .string()
+      .trim()
+      .min(1, t('features.ministry.contacts.form.errors.quarter_required')),
+    'address.landmark': zod.string().optional(),
     notes: zod.string().optional(),
   })
 
   const mapToForm = (contact?: MinistryContact | null) => ({
     name: contact?.name ?? '',
     type: contact?.type ?? '',
-    address: {
+    /* address: {
       street: contact?.address?.street ?? '',
       city: contact?.address?.city ?? '',
       quarter: contact?.address?.quarter ?? '',
       landmark: contact?.address?.landmark ?? '',
-    },
+    }, */
+    'address.city': contact?.address?.city ?? '',
+    'address.quarter': contact?.address?.quarter ?? '',
+    'address.landmark': contact?.address?.landmark ?? '',
     notes: contact?.notes ?? '',
   })
 
   // Set initial values based on whether we are editing or creating
   const initialValues = ref(mapToForm(existingContact.value))
-
+  console.log('initial values', initialValues.value)
   /**
    * 🔄 Reactivity Guard
    * Ensures that if the drawer receives a new contact prop, the form resets its values.
    */
   watch(
-    () => existingContact,
+    () => existingContact.value,
     (newContact) => {
-      initialValues.value = mapToForm(newContact.value)
+      initialValues.value = mapToForm(newContact)
     },
-    { deep: true, immediate: true },
+    { immediate: true },
   )
 
   /**
@@ -75,27 +93,22 @@ export const useForm = (existingContactGetter: () => MinistryContact | null | un
    */
   const onSubmit = async (values: any) => {
     isLoading.value = true
+    console.log('SUBMITTING VALUES', values)
 
     try {
       // 1. Zod Validation (already performed by resolver in UI, but kept for logic safety)
       const validatedData = contactSchema.parse(values)
+      console.log('VALIDATION', validatedData)
 
-      // 2. Map DTO to Entity/Value Objects
-      const address = new Address({
-        ...validatedData.address,
-        countryCode: existingContact.value?.address.countryCode ?? '',
-      })
-
-      const contactEntity = new MinistryContact({
-        id: existingContact.value?.id ?? crypto.randomUUID(),
-        name: validatedData.name,
-        type: validatedData.type as any,
-        address: address,
-        priority: existingContact.value?.priority ?? 3,
-        phones: existingContact.value?.phones ?? [],
-        notes: validatedData.notes,
-        createdAt: existingContact.value?.createdAt ?? new Date(),
-        updatedAt: new Date(), // Always refresh on save
+      const contactEntity = MinistryMapper.toDomain({
+        ...existingContact,
+        address: {
+          ...existingContact.value?.address,
+          city: values['address.city'],
+          quarter: values['address.quarter'],
+          landmark: values['address.landmark'],
+        },
+        id: existingContact.value?.id,
       })
 
       // 3. Delegate Persistence to the Store
@@ -110,6 +123,7 @@ export const useForm = (existingContactGetter: () => MinistryContact | null | un
 
       return { success: true }
     } catch (error: any) {
+      console.error('SUBMIT_ERROR', error)
       if (error instanceof zod.ZodError) {
         toast.add({
           severity: 'error',
@@ -134,6 +148,7 @@ export const useForm = (existingContactGetter: () => MinistryContact | null | un
 
   return {
     resolver: zodResolver(contactSchema),
+    contactSchema,
     initialValues,
     isLoading,
     isEditMode,
