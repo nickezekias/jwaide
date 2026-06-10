@@ -8,6 +8,7 @@ import { MinistryContact } from '@/app/features/ministry/domain/entities/ministr
 
 import NikkSelect from '@/components/forms/NikkSelect.vue'
 import EditContactDrawer from '@/app/features/ministry/presentation/components/EditContactDrawer.vue'
+import { MinistryMapper } from '../../../data/mappers/ministry-mapper'
 
 const { t } = useI18n()
 
@@ -41,7 +42,7 @@ const openCreateDrawer = () => {
  * 📝 Edit Mode: Pass the row data to the selection and open drawer
  */
 const openEditDrawer = (contact: MinistryContact) => {
-  selectedContact.value = contact
+  selectedContact.value = MinistryMapper.toDomain(contact)
   isDrawerVisible.value = true
 }
 

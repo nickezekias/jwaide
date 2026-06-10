@@ -14,9 +14,9 @@ export const MINISTRY_FORM_CONFIG: FormSection[] = [
   {
     id: 'ministry-main-section',
     titleKey: 'features.ministry.contacts.form.sections.identity',
-    gridCols: 2,
+    gridCols: 1,
     // Senior Note: Using standard surface borders for the flat aesthetic
-    className: 'mb-8 pb-8 border-b border-surface',
+    className: '',
     fields: [
       {
         name: 'name',
@@ -57,17 +57,16 @@ export const MINISTRY_FORM_CONFIG: FormSection[] = [
      * Removed 'bg-slate-50', 'rounded-xl', and 'border-dashed'.
      * Replaced with a clean, solid border and consistent padding.
      */
-    className: 'mb-8 p-6 border border-surface rounded-lg',
+    className: 'p-4 border border-surface rounded-lg',
     sections: [
       {
         id: 'address-sub-grid',
         gridCols: 2,
         fields: [
           {
-            name: 'address.street',
-            tLabel: 'features.ministry.contacts.form.fields.street.label',
+            name: 'address.city',
+            tLabel: 'features.ministry.contacts.form.fields.city.label',
             component: 'text',
-            colSpan: 2,
           },
           {
             name: 'address.quarter', // Corrected to use quarter as per your domain
@@ -75,9 +74,10 @@ export const MINISTRY_FORM_CONFIG: FormSection[] = [
             component: 'text',
           },
           {
-            name: 'address.city',
-            tLabel: 'features.ministry.contacts.form.fields.city.label',
+            name: 'address.landmark',
+            tLabel: 'features.ministry.contacts.form.fields.landmark.label',
             component: 'text',
+            colSpan: 2,
           },
         ],
       },

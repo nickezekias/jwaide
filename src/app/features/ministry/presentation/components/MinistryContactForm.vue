@@ -5,6 +5,11 @@ import PrimeButton from 'primevue/button'
 // Absolute Imports - Clean Architecture Presentation Layer
 import NikkFormBuilder from '@/app/shared/presentation/components/form-builder/NikkFormBuilder.vue'
 import { useForm } from '@/app/features/ministry/presentation/composables/contacts/use-form'
+import type { MinistryContact } from '@/app/features/ministry/domain/entities/ministry-contact'
+
+const props = defineProps<{
+  contact?: MinistryContact | null
+}>()
 
 const { t } = useI18n()
 
@@ -17,11 +22,15 @@ const emit = defineEmits<{
  * Senior Architecture Note:
  * Composable manages business logic; component manages the flat UI layout.
  */
-const { ministrySchema, initialValues, formSections, isLoading, handleSave } = useForm()
+const { contactSchema, initialValues, formSections, isLoading, onSubmit } = useForm(
+  () => props.contact,
+)
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const onSubmit = async (payload: any) => {
-  const result = await handleSave(payload.values)
+const onFormSubmit = async (payload: any) => {
+  console.log('Loading State Start:', isLoading.value)
+  const result = await onSubmit(payload.values)
+  console.log('Loading State End:', isLoading.value)
 
   if (result.success) {
     emit('saved')
@@ -30,24 +39,13 @@ const onSubmit = async (payload: any) => {
 </script>
 
 <template>
-  <div
-    class="ministry-contact-form p-6 md:p-10 border border-surface rounded-xl bg-transparent animate-fade-in"
-  >
-    <header class="flex flex-col gap-2 mb-8">
-      <h2 class="text-2xl font-bold text-surface-900 tracking-tight">
-        {{ t('features.ministry.contacts.form.sections.identity') }}
-      </h2>
-      <p class="text-surface-500 text-base">
-        {{ t('features.ministry.contacts.form.messages.save_success').split('.')[0] }}
-      </p>
-    </header>
-
+  <div class="ministry-contact-form animate-fade-in">
     <NikkFormBuilder
       id="ministry-contact-main-form"
       :initial-values="initialValues"
-      :schema="ministrySchema"
+      :schema="contactSchema"
       :sections="formSections"
-      @submit="onSubmit"
+      @submit="onFormSubmit"
     >
       <template #actions>
         <div class="flex items-center justify-end gap-3 mt-10 pt-6 border-t border-surface">

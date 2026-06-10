@@ -27,15 +27,13 @@ const { t } = useI18n()
 // Visual hierarchy logic: add indentation and borders as we go deeper
 const containerClasses = computed(() => [
   'nikk-form-section transition-all duration-300',
-  props.level > 0 ? 'ml-4 pl-6 border-l-2 border-slate-100 my-4' : 'mt-10',
+  props.level > 0 ? 'my-4' : 'mt-6',
   props.section.className,
 ])
 
 const titleClasses = computed(() => [
-  'font-bold tracking-tight mb-5',
-  props.level === 0
-    ? 'text-2xl text-slate-800'
-    : 'text-sm text-slate-400 uppercase tracking-widest',
+  'font-thin tracking-tight mb-4',
+  props.level === 0 ? 'text-2xl' : 'text-sm uppercase tracking-widest',
 ])
 </script>
 
@@ -49,19 +47,19 @@ const titleClasses = computed(() => [
 
     <div
       v-if="section.fields?.length"
-      class="grid gap-x-8 gap-y-5"
+      class="grid gap-x-4"
       :style="{ gridTemplateColumns: `repeat(${section.gridCols || 1}, minmax(0, 1fr))` }"
     >
       <div
         v-for="field in section.fields"
         :key="field.name"
-        :class="field.colSpan ? `col-span-${field.colSpan}` : 'col-span-1'"
+        :class="!!field.colSpan ? `col-span-${field.colSpan}` : 'col-span-1'"
         class="flex flex-col gap-1"
       >
         <component
           :is="NIKK_COMPONENTS[field.component]"
           :name="field.name"
-          :tLabel="field.tLabel ? t(field.tLabel) : undefined"
+          :tLabel="field.tLabel ? field.tLabel : undefined"
           :label="field.label ? field.label : undefined"
           v-bind="field.props"
         />

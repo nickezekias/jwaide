@@ -2,15 +2,10 @@
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PrimeDrawer from 'primevue/drawer'
-import PrimeButton from 'primevue/button'
-import { Form } from '@primevue/forms'
 
-// Components & Logic - Absolute Imports
-import NikkInputText from '@/app/shared/presentation/components/NikkInputText.vue'
-import NikkSelect from '@/app/shared/presentation/components/NikkSelect.vue'
-import NikkTextArea from '@/app/shared/presentation/components/NikkTextArea.vue'
-import { useForm } from '@/app/features/ministry/presentation/composables/contacts/use-form'
 import type { MinistryContact } from '@/app/features/ministry/domain/entities/ministry-contact'
+
+import MinistryContactForm from '@/app/features/ministry/presentation/components/MinistryContactForm.vue'
 
 const props = defineProps<{
   contact?: MinistryContact | null
@@ -20,30 +15,17 @@ const visible = defineModel<boolean>('visible', { default: false })
 
 const { t } = useI18n()
 
-/**
- * Senior Architecture Note:
- * The 'contact' prop is passed to useForm. The composable's internal watcher
- * will handle resetting initialValues if the prop changes while the drawer is open.
- */
-const { resolver, initialValues, onSubmit, isLoading, isEditMode } = useForm(() => props.contact)
-
 // Responsive positioning for Native Feel
 const drawerPosition = ref(window.innerWidth < 768 ? 'bottom' : 'right')
 
+// Simple derivation for the title
+const isEditMode = computed(() => !!props.contact)
 const title = computed(() =>
   isEditMode.value ? t('shared.actions.edit') : t('shared.actions.create'),
 )
 
-/**
- * 🚀 Submission Handler
- * Bridges the PrimeForm submit event to our composable logic.
- */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const onFormSubmit = async (params: any) => {
-  const result = await onSubmit(params.values)
-  if (result.success) {
-    visible.value = false
-  }
+function onSave() {
+  visible.value = false
 }
 </script>
 
@@ -52,7 +34,7 @@ const onFormSubmit = async (params: any) => {
     v-model:visible="visible"
     :position="drawerPosition"
     header=" "
-    class="w-full! md:w-125! h-[92vh]! md:h-full! rounded-t-3xl md:rounded-t-none border-none shadow-2xl transition-all duration-300"
+    class="w-full! md:w-125! h-[80vh]! md:h-full! rounded-t-3xl md:rounded-t-none border-none shadow-2xl transition-all duration-300"
   >
     <template #header>
       <div class="flex flex-col gap-1">
@@ -65,7 +47,9 @@ const onFormSubmit = async (params: any) => {
       </div>
     </template>
 
-    <Form
+    <MinistryContactForm @cancel="visible = false" :contact="props.contact" @save="onSave" />
+
+    <!-- <Form
       :resolver="resolver"
       :initial-values="initialValues"
       @submit="onFormSubmit"
@@ -110,9 +94,7 @@ const onFormSubmit = async (params: any) => {
         />
       </div>
 
-      <footer
-        class="pt-6 pb-4 border-t border-surface flex items-center gap-3 mt-auto bg-white dark:bg-surface-950"
-      >
+      <footer class="py-4 border-t border-surface flex items-center gap-3 mt-auto">
         <PrimeButton
           :label="t('shared.actions.cancel')"
           severity="secondary"
@@ -127,7 +109,7 @@ const onFormSubmit = async (params: any) => {
           :loading="isLoading"
         />
       </footer>
-    </Form>
+    </Form> -->
   </PrimeDrawer>
 </template>
 
