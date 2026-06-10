@@ -1,234 +1,96 @@
 {
-  "backend": {
-    "errors": {
-      "auth": {
-        "getAuthUserFailed": "Fetch User",
-        "getAuthUserFailedMessage": "Unable to fetch user after login, please try again later. Contact admin if problem persists"
-      },
-      "http404": "Page not found. Contact admin if problem persists",
-      "http500": "An error occurred on our end. Reload the page, and if the problem persists, contact admin"
-    }
-  },
-  "components": {
-    "locale": {
-      "languageSwitcher": {
-        "english": "English",
-        "french": "French"
-      }
-    }
-  },
-  "constants": {
-    "statuses": {
-      "available": "Available",
-      "open": "Open"
-    }
-  },
-  "errors": {
-    "backend": {
-      "default": {
-        "summary": "Error",
-        "detail": "An unknown error occurred. Please try again."
-      },
-      "unauthorized": {
-        "summary": "Unauthorized",
-        "detail": "You are not authorized to perform this action."
-      },
-      "notFound": {
-        "summary": "Not Found",
-        "detail": "The requested resource was not found."
-      },
-      "serverError": {
-        "summary": "Server Error",
-        "detail": "An unexpected server error occurred."
-      },
-      "validationFailed": {
-        "summary": "Validation Failed"
-      }
+  "shared": {
+    "actions": {
+      "save": "Save",
+      "cancel": "Cancel",
+      "edit": "Edit",
+      "delete": "Delete",
+      "confirm": "Confirm",
+      "back": "Back",
+      "create": "Create Contact"
     },
-    "validation": {
-      "email": "Email must be valid",
-      "form": "Please fill out the form correctly",
-      "invalidForm": "Invalid form, please fill out the form correctly",
-      "mustContain": {
-        "lowercase": "Must contain at least one lowercase letter",
-        "number": "Must contain at least one number",
-        "specialCharacter": "Must contain at least one special character",
-        "validSymbol": "Must contain at least one of these symbols: !{'@'}{'#'}$%^&*()_+{'{}'}[]:;\"'<>,.?/{'|'}{'`'}{'~'}{'-'}\\",
-        "uppercase": "Must contain at least one uppercase letter"
-      },
-      "passwords": {
-        "minCount": "Your password must have at least 8 characters",
-        "notSame": "Passwords must be the same"
-      },
-      "requiredField": "This field is required"
+    "notifications": {
+      "error_title": "Validation Error",
+      "success_title": "Success",
+      "check_fields": "Please check the highlighted fields and try again.",
+      "unexpected_error": "An unexpected system error occurred.",
+      "no_data_title": "No contacts found",
+      "no_data_description": "Start building your ministry records by adding your first contact."
+    },
+    "placeholders": {
+      "select": "Select an option",
+      "sort_by": "Sort by...",
+      "group_by": "Group by...",
+      "no_phone": "No phone recorded",
+      "none": "None"
     }
   },
-
   "features": {
-    "account": {
-      "registerSuccessMessage": "Account created successfully"
-    },
-    "errors": {
-      "404NotFound": "Oops! We can't find the page you're looking for.",
-      "backToHome": "Back to Home"
+    "ministry": {
+      "contacts": {
+        "index": {
+          "title": "Ministry Contacts",
+          "subtitle": "Manage and track your return visits and studies."
+        },
+        "form": {
+          "sections": {
+            "identity": "Identity",
+            "location": "Address Information",
+            "notes": "Additional Remarks"
+          },
+          "fields": {
+            "name": {
+              "label": "Full Name",
+              "error_required": "Contact name is required."
+            },
+            "type": {
+              "label": "Contact Status",
+              "error_required": "Please select a contact status.",
+              "error_invalid": "The selected status is not valid."
+            },
+            "priority": {
+              "label": "Priority Level"
+            },
+            "street": {
+              "label": "Street Address",
+              "error_required": "Street address is mandatory."
+            },
+            "quarter": {
+              "label": "Quarter / Neighborhood",
+              "error_required": "Please provide the quarter."
+            },
+            "city": {
+              "label": "City",
+              "error_required": "Please provide a city."
+            },
+            "zip": {
+              "label": "Zip Code"
+            },
+            "notes": {
+              "label": "Ministry Notes"
+            }
+          },
+          "messages": {
+            "save_success": "The contact has been saved successfully to your ministry records."
+          }
+        },
+        "types": {
+          "bible_study": "Bible Study",
+          "return_visit": "Return Visit",
+          "not_at_home": "Not at Home",
+          "not_interested": "Not Interested",
+          "do_not_visit": "Do Not Visit"
+        }
+      }
     }
-  },
-
-  "hints": {
-    "alreadyHaveAccount": "Already have an account?",
-    "backToLogin": "Back to Login",
-    "doNotHaveAccount": "Don't have an account?",
-    "forgotPassword": "Forgot Password?",
-    "forgotPasswordDesc": "Enter your email address and if an account with this email is found, we'll send you a link to reset your password"
   },
 
   "labels": {
-    "account": "Account",
-    "action": "Action | Actions",
-    "activities": "Activities",
-    "add": "Add",
-    "address": "Address",
-    "addToCart": "Add To Cart",
-    "agreeTermsConditions": "I agree with terms and conditions",
-    "apartment": "Apartment",
-    "availability": "Availability",
-    "barcode": "Barcode",
-    "brand": "Brand",
-    "business": "Business",
-    "buyNow": "Buy Now",
-    "cancel": "Cancel",
-    "cart": "Cart",
-    "catalog": "Catalog",
-    "categories": "Categories",
-    "changeImage": "Change Image",
-    "chooseImage": "Choose Image",
-    "city": "City",
-    "clone": "Clone",
-    "confirmPassword": "Confirm Password",
-    "contact": "Contact",
-    "contacts": "Contacts",
-    "cost": "Cost",
-    "country": "Country",
     "dashboard": "Dashboard",
-    "delete": "Delete",
-    "deleteSelection": "Delete Selection",
-    "delivery": "Delivery",
-    "description": "Description",
-    "edit": "Edit",
-    "email": "Email",
-    "emailNewsAndOffers": "Email me with news and offers",
-    "emailResetLink": "Email Reset Link",
-    "female": "Female",
-    "firstName": "First Name",
-    "forgotPassword": "Forgot Password",
+    "contacts": "Contacts",
     "groupBy": "Group By",
     "home": "Home",
-    "image": "Image | Images",
-    "imageLibrary": "Image Library",
-    "invalidForm": "Invalid Form",
-    "inventory": "Inventory",
-    "inventoryAdjustment": "Inventory Adjustment | Inventory Adjustments",
-    "language": "Language | Languages",
-    "lastName": "Last Name",
-    "learnMore": "Learn More",
-    "license": "License",
-    "list": "List",
-    "login": "Login",
-    "loginFailed": "Login Failed",
-    "logout": "Logout",
-    "male": "Male",
-    "massCreate": "Mass Create",
-    "massCreateProducts": "Mass Create Products",
-    "more": "More",
-    "moreToLove": "More to Love",
-    "myOrders": "My Orders",
-    "name": "Name",
-    "newPassword": "New Password",
-    "next": "Next",
-    "operationFailure": "Operation Failure",
-    "operationSuccess": "Operation Success",
-    "or": "Or",
-    "others": "Others",
-    "password": "Password",
-    "passwordConfirm": "Confirm Password",
-    "payment": "Payment | Payments",
-    "payWithPaypal": "Pay with PayPal",
-    "phone": "Phone",
-    "previous": "Previous",
-    "price": "Price",
-    "product": "Product | Products",
-    "productCategory": "Product Category | Product Categories",
-    "productImage": "Product Image",
-    "productType": "Product Type",
-    "productCreate": "New Product",
-    "productUpdate": "Update Product",
-    "profileDetails": "Profile Details",
-    "quantity": "Quantity",
-    "register": "Register",
-    "resetPassword": "Reset Password",
-    "sales": "Sales",
-    "save": "Save",
-    "search": "Search",
-    "selectGender": "Select Gender",
-    "selectProductType": "Select Product Type",
-    "setting": "Setting | Settings",
-    "share": "Share",
-    "shipped": "Shipped",
-    "shop": "Shop",
-    "shopNow": "Shop Now",
-    "sku": "SKU",
     "sortBy": "Sort By",
-    "status": "Status",
-    "tag": "Tag | Tags",
-    "toReview": "To Review",
-    "toShip": "To Ship",
-    "type": "Type | Types",
-    "update": "Update",
-    "user": "User",
-    "vendor": "Vendor",
-    "vendorDashboard": "Vendor Dashboard",
-    "visitFrontStore": "Visit Front Store",
-    "visits": "Visits",
-    "website": "Website",
-    "welcome": "Welcome",
-    "writeUs": "Write Us"
-  },
-
-  "messages": {
-    "credentialsNotFound": "These credentials do not match our records",
-    "noDataFound": "No data found",
-    "passwordResetLinkSent": "If an account with this email is found, you will receive a password reset link",
-    "passwordResetSuccess": "Password reset successful, you will be redirected to login page",
-    "productCreated": "Product added successfully | Products added successfully",
-    "productUpdated": "Product updated successfully",
-    "updatedSuccessfully": "Updated successfully"
-  },
-  "placeholders": {
-    "fileUploader": "Click to choose, or drag and drop a file"
-  },
-  "toasts": {
-    "success": {
-      "summary": "Success",
-      "detail": "Action completed successfully.",
-      "productSaved": {
-        "summary": "Product Saved",
-        "detail": "Your new product has been successfully created."
-      }
-    },
-    "info": {
-      "summary": "Info",
-      "detail": "Information message.",
-      "newFeature": {
-        "detail": "A new feature has been added to the application."
-      }
-    },
-    "warning": {
-      "summary": "Warning",
-      "detail": "An issue has been detected."
-    },
-    "error": {
-      "summary": "Error",
-      "detail": "An error occurred."
-    }
+    "visits": "Visits"
   }
 }
