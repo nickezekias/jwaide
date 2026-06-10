@@ -43,7 +43,7 @@ defineSlots<InputTextSlots>()
       </label>
     </PrimeFloatLabel>
 
-    <div class="message-wrapper min-h-[1.25rem]">
+    <div class="message-wrapper min-h-5">
       <transition name="p-message-toggle" mode="out-in">
         <PrimeMessage
           v-if="props.name"

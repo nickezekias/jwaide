@@ -25,7 +25,33 @@
       "none": "None"
     }
   },
+  "errors": {
+    "validation": {
+      "email": "Email must be valid",
+      "form": "Please fill out the form correctly",
+      "invalidDomain": "Invalid Domain Data during construction",
+      "invalidForm": "Invalid form, please fill out the form correctly",
+      "mustContain": {
+        "lowercase": "Must contain at least one lowercase letter",
+        "number": "Must contain at least one number",
+        "specialCharacter": "Must contain at least one special character",
+        "validSymbol": "Must contain at least one of these symbols: !{'@'}{'#'}$%^&*()_+{'{}'}[]:;\"'<>,.?/{'|'}{'`'}{'~'}{'-'}\\",
+        "uppercase": "Must contain at least one uppercase letter"
+      },
+      "passwords": {
+        "minCount": "Your password must have at least 8 characters",
+        "notSame": "Passwords must be the same"
+      },
+      "requiredField": "This field is required"
+    }
+  },
   "features": {
+    "publishers": {
+      "index": {
+        "title": "Publishers",
+        "subtitle": "Manage publishers in your congregation"
+      }
+    },
     "ministry": {
       "contacts": {
         "index": {
@@ -59,6 +85,9 @@
               "label": "Quarter / Neighborhood",
               "error_required": "Please provide the quarter."
             },
+            "landmark": {
+              "label": "Landmark"
+            },
             "city": {
               "label": "City",
               "error_required": "Please provide a city."
@@ -72,6 +101,14 @@
           },
           "messages": {
             "save_success": "The contact has been saved successfully to your ministry records."
+          },
+          "errors": {
+            "name_required": "Name is required",
+            "type_required": "Please select a contact type",
+            "type_invalid": "The selected type is invalid",
+            "street_required": "Street/House info is required",
+            "city_required": "City is required",
+            "quarter_required": "Quarter is required"
           }
         },
         "types": {
@@ -86,10 +123,17 @@
   },
 
   "labels": {
+    "birthDate": "Birth date",
+    "baptismDate": "Baptism date",
     "dashboard": "Dashboard",
     "contacts": "Contacts",
+    "gender": "Gender",
     "groupBy": "Group By",
     "home": "Home",
+    "hope": "Hope",
+    "name": "Name",
+    "publisher": "Publisher | Publishers",
+    "publishers": "Publishers",
     "sortBy": "Sort By",
     "visits": "Visits"
   }

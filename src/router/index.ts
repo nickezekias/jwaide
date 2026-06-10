@@ -36,6 +36,22 @@ const router = createRouter({
           ],
         },
         {
+          path: 'congregation',
+          children: [
+            {
+              path: 'publishers',
+              children: [
+                {
+                  path: '',
+                  name: 'publishers.index',
+                  component: () =>
+                    import('@/app/features/congregation/publishers/presentation/IndexView.vue'),
+                },
+              ],
+            },
+          ],
+        },
+        {
           path: 'preaching/contacts',
           name: 'preaching.contacts',
           component: () => import('@/app/features/preaching/contacts/presentation/IndexView.vue'),
